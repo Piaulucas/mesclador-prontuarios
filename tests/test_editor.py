@@ -1,4 +1,4 @@
-"""Editor de imagem: tirar o fundo branco de carimbos/assinaturas fictícios, melhorar e salvar PNG."""
+"""Editor de imagem: fundo branco, ajustes, filtros, geometria, traços, texto, seleção/colagem e histórico."""
 
 import io
 
@@ -106,11 +106,12 @@ def test_opcoes_limitam_valores_estranhos():
     assert o["tinta"] == "original" and o["nitidez"] is True and o["fundo"] is True
 
 
-def test_preparar_reduz_imagem_grande_e_poe_transparencia_sobre_branco():
+def test_preparar_reduz_imagem_grande_e_mantem_transparencia():
     grande = Image.new("RGBA", (5000, 1000), (0, 0, 0, 0))
     p = editor.preparar(grande)
-    assert p.mode == "RGB" and max(p.size) == editor.TAM_MAXIMO
-    assert p.getpixel((0, 0)) == (255, 255, 255)
+    assert p.mode == "RGBA" and max(p.size) == editor.TAM_MAXIMO
+    assert p.getpixel((0, 0))[3] == 0
+    assert editor.sobre_branco(p).getpixel((0, 0)) == (255, 255, 255)
 
 
 def test_recortar_sobras_deixa_margem():
@@ -124,72 +125,203 @@ def test_arquivo_livre_nao_sobrescreve(tmp_path):
     assert editor.arquivo_livre(tmp_path, "carimbo").name == "carimbo (2).png"
 
 
+# ---------- passos do histórico ----------
+
+def sessao(img=None):
+    return editor.Sessao(editor.preparar(img or carimbo_ficticio()), "carimbo.jpg")
+
+
+def render(s, passos, pendente=None):
+    return s.renderizar(editor.limpar_passos(passos), editor.limpar_passo(pendente) if pendente else None)
+
+
+def test_passo_fundo_tira_o_papel():
+    saida = render(sessao(), [{"tipo": "fundo"}])
+    assert saida.getpixel((20, 20))[3] == 0 and saida.getpixel((250, 105))[3] == 255
+
+
+def test_girar_espelhar_e_recortar_mudam_a_geometria():
+    s = sessao()
+    assert render(s, [{"tipo": "girar", "graus": 90}]).size == (600, 900)
+    assert render(s, [{"tipo": "girar", "graus": 90}, {"tipo": "girar", "graus": -90}]).size == (900, 600)
+    assert render(s, [{"tipo": "recortar", "x": 100, "y": 50, "l": 300, "a": 200}]).size == (300, 200)
+    # recorte fora da imagem fica dentro dela
+    assert render(s, [{"tipo": "recortar", "x": 800, "y": 500, "l": 999, "a": 999}]).size == (100, 100)
+    img = Image.new("RGB", (4, 2), "white")
+    img.putpixel((0, 0), (255, 0, 0))
+    assert render(sessao(img), [{"tipo": "espelhar", "eixo": "h"}]).getpixel((3, 0))[:3] == (255, 0, 0)
+    assert render(sessao(img), [{"tipo": "girar", "graus": 90}]).getpixel((1, 0))[:3] == (255, 0, 0)   # horário
+
+
+def test_endireitar_aumenta_a_imagem_com_cantos_transparentes():
+    saida = render(sessao(), [{"tipo": "angulo", "graus": 10}])
+    assert saida.width > 900 and saida.height > 600 and saida.getpixel((0, 0))[3] == 0
+
+
+def test_filtros():
+    img = Image.new("RGB", (10, 10), (200, 30, 30))
+    r, g, b, _ = render(sessao(img), [{"tipo": "filtro", "nome": "cinza"}]).getpixel((5, 5))
+    assert r == g == b
+    assert render(sessao(img), [{"tipo": "filtro", "nome": "inverter"}]).getpixel((5, 5))[:3] == (55, 225, 225)
+    doc = render(sessao(), [{"tipo": "filtro", "nome": "documento"}])
+    assert doc.getpixel((880, 20))[:3] == (255, 255, 255)    # papel na sombra vira branco
+    assert doc.getpixel((675, 375))[0] < 60                   # assinatura fica escura
+    assert render(sessao(), [{"tipo": "filtro", "nome": "desfocar"}]).size == (900, 600)
+
+
+def test_borracha_e_restaurar_inclusive_depois_do_fundo():
+    s = sessao()
+    apagar = {"tipo": "traco", "modo": "apagar", "r": 20, "pontos": [[250, 105]]}
+    restaurar = {"tipo": "traco", "modo": "restaurar", "r": 20, "pontos": [[250, 105]]}
+    assert render(s, [apagar]).getpixel((250, 105))[3] == 0
+    assert render(s, [apagar, restaurar]).getpixel((250, 105))[3] == 255
+    # restaurar também traz de volta o papel que o "remover fundo" tirou
+    papel = {"tipo": "traco", "modo": "restaurar", "r": 10, "pontos": [[20, 20]]}
+    assert render(s, [{"tipo": "fundo"}, papel]).getpixel((20, 20))[3] == 255
+
+
+def test_pincel_e_texto():
+    s = sessao()
+    pincel = {"tipo": "traco", "modo": "pincel", "cor": "#ff0000", "r": 6, "pontos": [[20, 20], [80, 20]]}
+    assert render(s, [pincel]).getpixel((50, 20)) == (255, 0, 0, 255)
+    texto = {"tipo": "texto", "texto": "TESTE", "cor": "#00ff00", "tamanho": 60, "x": 450, "y": 20}
+    verdes = (0, 255, 0) in [c[1][:3] for c in render(s, [texto]).crop((450, 20, 700, 100)).getcolors(100000)]
+    assert verdes
+
+
+def test_selecao_apagar_e_colar_de_um_estado_anterior():
+    s = sessao()
+    apagar = {"tipo": "apagar_area", "x": 90, "y": 90, "l": 320, "a": 320}
+    colar = {"tipo": "colar", "origem": {"estado": 0, "x": 90, "y": 90, "l": 320, "a": 320}, "x": 500, "y": 0, "escala": 0.5}
+    saida = render(s, [apagar, colar])
+    assert saida.getpixel((250, 105))[3] == 0                       # o carimbo saiu do lugar
+    assert saida.getpixel((500 + (250 - 90) // 2, (105 - 90) // 2))[2] > 120   # e foi colado (azul) pela metade
+
+
+def test_colar_anexo_e_fora_da_imagem_nao_quebra():
+    s = sessao()
+    s.anexos.append(Image.new("RGBA", (50, 50), (0, 0, 255, 255)))
+    saida = render(s, [{"tipo": "colar", "origem": {"anexo": 0}, "x": -25, "y": 580, "escala": 1}])
+    assert saida.getpixel((0, 599)) == (0, 0, 255, 255) and saida.size == (900, 600)
+    assert render(s, [{"tipo": "colar", "origem": {"anexo": 0}, "x": 5000, "y": 5000}]).size == (900, 600)
+    assert render(s, [{"tipo": "colar", "origem": {"anexo": 7}, "x": 0, "y": 0}]).size == (900, 600)
+
+
+def test_pendente_e_desfazer_usam_o_cache_sem_mudar_o_original():
+    s = sessao()
+    original = s.original.copy()
+    passos = [{"tipo": "girar", "graus": 90}, {"tipo": "fundo"}]
+    render(s, passos)
+    assert len(s.cache) == 1
+    com_pendente = render(s, passos, {"tipo": "melhorar", "brilho": 50})
+    assert com_pendente.size == (600, 900) and len(s.cache) == 1   # a prévia não entra no cache
+    assert render(s, passos[:1]).size == (600, 900)               # desfazer = um passo a menos
+    assert s.original.tobytes() == original.tobytes()
+
+
+def test_passos_invalidos_sao_recusados():
+    for ruim in ({"tipo": "xpto"}, {"tipo": "girar", "graus": 45}, {"tipo": "filtro", "nome": "sepia"},
+                 {"tipo": "traco", "modo": "pincel", "pontos": []}, {"tipo": "texto", "texto": "  "},
+                 {"tipo": "espelhar", "eixo": "z"}, "texto"):
+        with pytest.raises(ValueError):
+            editor.limpar_passo(ruim)
+    with pytest.raises(ValueError):
+        editor.limpar_passos([{"tipo": "colar", "origem": {"estado": 1}}])   # estado ainda não existe
+    with pytest.raises(ValueError):
+        editor.limpar_passos([{"tipo": "fundo"}] * (editor.MAX_PASSOS + 1))
+    p = editor.limpar_passo({"tipo": "traco", "modo": "pincel", "cor": "vermelho", "r": 9999, "pontos": [[1, 2]], "extra": 1})
+    assert p["cor"] == "#000000" and p["r"] == 1000 and "extra" not in p
+
+
 # ---------- tela e rotas ----------
 
 def test_tela_editor_abre_e_aparece_no_menu(cliente):
     html = cliente.get("/editor").get_data(as_text=True)
     assert "<h1>Editor de imagem</h1>" in html
-    for id_ in ("tela", "tamanho", "desfazer", "limiar", "suavidade", "pontinhos", "tinta", "brilho",
-                "contraste", "saturacao", "nitidez", "nome", "recortar", "salvar"):
+    for id_ in ("tela", "sobre", "desfazer", "refazer", "historico", "tamanho", "cor", "texto", "porTexto",
+                "aplicarRecorte", "angulo", "fundoPrevia", "limiar", "suavidade", "pontinhos", "tinta", "brilho",
+                "contraste", "saturacao", "nitidez", "escalaColagem", "selApagar", "selCopiar", "selRecortar",
+                "selColar", "nome", "formato", "recortarSobras", "salvar"):
         assert f'id="{id_}"' in html, id_
-    assert 'data-modo="apagar"' in html and 'data-modo="restaurar"' in html
+    for f in ("selecao", "apagar", "restaurar", "pincel", "texto", "recortar", "mao"):
+        assert f'data-ferramenta="{f}"' in html, f
+    for f in editor.FILTROS:
+        assert f'data-filtro="{f}"' in html, f
     assert 'href="/editor" aria-current="page"' in html
     assert 'href="/editor"' in cliente.get("/converter").get_data(as_text=True)
 
 
-def test_enviar_e_receber_png_sem_fundo(cliente):
-    r = enviar(cliente, png_de(carimbo_ficticio(), "JPEG"))
-    d = r.get_json()
-    assert r.status_code == 200 and d["largura"] == 900 and d["sugestao"] == "carimbo sem fundo"
-    img = cliente.get(f"/editor/imagem/{d['id']}?limiar=30&suavidade=40")
-    assert img.mimetype == "image/png"
-    saida = Image.open(io.BytesIO(img.data))
-    assert saida.mode == "RGBA" and saida.getpixel((20, 20))[3] == 0
+def abrir_imagem(cliente, conteudo=None, nome="carimbo.jpg"):
+    conteudo = conteudo or png_de(carimbo_ficticio(), "JPEG")
+    return cliente.post("/editor/enviar", data={"arquivo": (conteudo, nome)}, content_type="multipart/form-data")
+
+
+def test_enviar_e_renderizar_passos(cliente):
+    d = abrir_imagem(cliente).get_json()
+    assert d["largura"] == 900 and d["sugestao"] == "carimbo editado"
+    r = cliente.post("/editor/render", json={"id": d["id"], "passos": [{"tipo": "fundo"}, {"tipo": "girar", "graus": 90}]})
+    assert r.mimetype == "image/png"
+    saida = Image.open(io.BytesIO(r.data))
+    assert saida.size == (600, 900) and saida.getpixel((5, 5))[3] == 0
+    r = cliente.post("/editor/render", json={"id": d["id"], "passos": [], "pendente": {"tipo": "angulo", "graus": 5}})
+    assert Image.open(io.BytesIO(r.data)).width > 900
+
+
+def test_render_recusa_passo_ruim_e_id_desconhecido(cliente):
+    d = abrir_imagem(cliente).get_json()
+    assert cliente.post("/editor/render", json={"id": d["id"], "passos": [{"tipo": "xpto"}]}).status_code == 400
+    assert cliente.post("/editor/render", json={"id": "naoexiste", "passos": []}).status_code == 404
+    assert cliente.post(f"/editor/remover/{d['id']}").get_json() == {"ok": True}
+    assert cliente.post("/editor/render", json={"id": d["id"], "passos": []}).status_code == 404
 
 
 def test_pdf_usa_a_primeira_pagina(cliente):
-    d = enviar(cliente, pdf(2), "documento.pdf").get_json()
+    d = abrir_imagem(cliente, pdf(2), "documento.pdf").get_json()
     assert d["largura"] > 0 and d["nome"] == "documento.pdf"
 
 
 def test_formato_nao_suportado(cliente):
-    r = enviar(cliente, io.BytesIO(b"texto"), "nota.txt")
+    r = abrir_imagem(cliente, io.BytesIO(b"texto"), "nota.txt")
     assert r.status_code == 400 and "formato não suportado" in r.get_json()["erro"]
 
 
-def test_imagem_inexistente_e_remover(cliente):
-    assert cliente.get("/editor/imagem/naoexiste").status_code == 404
-    d = enviar(cliente, png_de(carimbo_ficticio())).get_json()
-    assert cliente.post(f"/editor/remover/{d['id']}").get_json() == {"ok": True}
-    assert cliente.get(f"/editor/imagem/{d['id']}").status_code == 404
+def test_anexo_colado_de_fora(cliente):
+    d = abrir_imagem(cliente).get_json()
+    r = cliente.post(f"/editor/anexo/{d['id']}", data={"arquivo": (png_de(Image.new("RGB", (40, 30), "red")), "colada.png")},
+                     content_type="multipart/form-data").get_json()
+    assert r == {"anexo": 0, "largura": 40, "altura": 30}
+    passos = [{"tipo": "colar", "origem": {"anexo": 0}, "x": 0, "y": 0, "escala": 1}]
+    saida = Image.open(io.BytesIO(cliente.post("/editor/render", json={"id": d["id"], "passos": passos}).data))
+    assert saida.getpixel((10, 10)) == (255, 0, 0, 255)
+    ruim = cliente.post(f"/editor/anexo/{d['id']}", data={"arquivo": (io.BytesIO(b"x"), "x.png")},
+                        content_type="multipart/form-data")
+    assert ruim.status_code == 400
 
 
-def salvar(cliente, img, nome="carimbo sem fundo", recortar="1"):
-    return cliente.post("/editor/salvar", data={"imagem": (png_de(img), "imagem.png"), "nome": nome,
-                                                "recortar": recortar}, content_type="multipart/form-data")
+def salvar(cliente, id_, passos, nome="carimbo editado", formato="png", recortar=True):
+    return cliente.post("/editor/salvar", json={"id": id_, "passos": passos, "nome": nome, "formato": formato,
+                                                "recortar": recortar})
 
 
-def test_salvar_grava_png_transparente_recortado_em_downloads(cliente, downloads):
-    img = Image.new("RGBA", (300, 300), (0, 0, 0, 0))
-    img.paste((30, 60, 170, 255), (100, 100, 150, 120))
-    d = salvar(cliente, img).get_json()
-    salvo = downloads / "carimbo sem fundo.png"
-    assert d["arquivo"] == salvo.name and salvo.exists()
+def test_salvar_png_recortado_e_jpg_sem_sobrescrever(cliente, downloads):
+    d = abrir_imagem(cliente).get_json()
+    r = salvar(cliente, d["id"], [{"tipo": "fundo"}]).get_json()
+    salvo = downloads / "carimbo editado.png"
+    assert r["arquivo"] == salvo.name
     with Image.open(salvo) as s:
-        assert s.mode == "RGBA" and s.size == (50 + 2 * editor.MARGEM_RECORTE, 20 + 2 * editor.MARGEM_RECORTE)
-    # segunda vez não sobrescreve; sem recorte mantém o tamanho
-    d2 = salvar(cliente, img, nome="carimbo sem fundo.png", recortar="0").get_json()
-    assert d2["arquivo"] == "carimbo sem fundo (2).png" and (d2["largura"], d2["altura"]) == (300, 300)
+        assert s.mode == "RGBA" and s.width < 900 and s.getpixel((0, 0))[3] == 0   # sobras recortadas
+    r2 = salvar(cliente, d["id"], [{"tipo": "fundo"}], nome="carimbo editado.png", recortar=False).get_json()
+    assert r2["arquivo"] == "carimbo editado (2).png" and (r2["largura"], r2["altura"]) == (900, 600)
+    r3 = salvar(cliente, d["id"], [{"tipo": "fundo"}], formato="jpg").get_json()
+    with Image.open(downloads / r3["arquivo"]) as j:
+        assert r3["arquivo"] == "carimbo editado.jpg" and j.format == "JPEG" and j.getpixel((0, 0))[0] > 240
 
 
-def test_salvar_recusa_nome_vazio_imagem_vazia_e_nao_png(cliente, downloads):
-    cheia = Image.new("RGBA", (10, 10), (0, 0, 0, 255))
-    assert salvar(cliente, cheia, nome="  ").status_code == 400
-    vazia = Image.new("RGBA", (10, 10), (0, 0, 0, 0))
-    assert "vazia" in salvar(cliente, vazia).get_json()["erro"]
-    r = cliente.post("/editor/salvar", data={"imagem": (png_de(Image.new("RGB", (5, 5)), "JPEG"), "x.png"),
-                                             "nome": "x"}, content_type="multipart/form-data")
-    assert r.status_code == 400
+def test_salvar_recusa_nome_vazio_e_imagem_vazia(cliente, downloads):
+    d = abrir_imagem(cliente).get_json()
+    assert salvar(cliente, d["id"], [], nome="  ").status_code == 400
+    tudo = [{"tipo": "apagar_area", "x": 0, "y": 0, "l": 900, "a": 600}]
+    assert "vazia" in salvar(cliente, d["id"], tudo).get_json()["erro"]
     assert list(downloads.iterdir()) == []
 
 

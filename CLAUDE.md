@@ -24,7 +24,7 @@ na planilha de faturamento; Converter em JPG ajusta a legibilidade. Leia o `READ
 - **Conteúdo do documento não se edita.** Ajustes de imagem valem para a página inteira
   (brilho, contraste, realce, giro). Não crie ferramentas para apagar, recortar trechos ou
   alterar o que está escrito num prontuário. Exceção delimitada: o **Editor de imagem**
-  (`editor.py`, borracha e remoção de fundo) é avulso, para carimbos/assinaturas enviados na hora;
+  (`editor.py`: borracha, pincel, texto, seleção e remoção de fundo) é avulso, para imagens enviadas na hora;
   ele não abre, não lê e não grava prontuários, e não deve ser ligado ao Mesclar nem ao Converter.
 - Não sobrescreva arquivos do usuário sem confirmação (o app já segue isso; mantenha).
 
@@ -39,7 +39,8 @@ mesclador/
   pendencias.py dados locais de faturas, tarefas e prazos (/pendencias)
   horas.py      contador manual e totais de horas (/horas)
   conversor.py  tela "Converter em JPG" (Blueprint /converter)
-  editor.py     tela "Editor de imagem" (Blueprint /editor): fundo transparente, ajustes, PNG
+  editor.py     tela "Editor de imagem" (Blueprint /editor): histórico de passos refeito no servidor
+                (fundo, ajustes, filtros, geometria, traços, texto, seleção/colagem); salva PNG/JPG
   imagens.py    renderização de páginas e ajustes de imagem
   pdfs.py       miniaturas, zip, mesclagem
   planilha.py   leitura da planilha de faturamento e conferência de nomes
