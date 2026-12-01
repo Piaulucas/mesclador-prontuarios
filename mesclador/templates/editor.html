@@ -17,38 +17,60 @@
   .palco-barra output { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
   .palco { position: relative; height: calc(100vh - 400px); min-height: 380px; overflow: auto;
     display: grid; place-items: center; touch-action: none; }
+  .paginas { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 16px; }
+  .pagina { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .pagina-rotulo { padding: 2px 10px; border-radius: 999px; background: var(--painel); border: 1px solid var(--borda);
+    color: var(--suave); font-size: 12px; line-height: 1.6; }
+  .pagina.ativa .pagina-rotulo { background: var(--acento); color: var(--acento-txt); border-color: var(--acento); }
+  .pagina-rotulo[hidden] { display: none; }
+  .pagina .miniatura { display: block; cursor: pointer; outline: 1px solid var(--borda); }
+  .pagina .miniatura:hover { outline: 2px solid var(--acento); }
   .palco.xadrez { background-color: #fff;
     background-image: conic-gradient(#e6e6e6 25%, #fff 0 50%, #e6e6e6 0 75%, #fff 0);
     background-size: 20px 20px; }
   .palco.branco { background: #fff; }
   .palco.escuro { background: #2b2b2b; }
-  .quadro { position: relative; margin: 16px; line-height: 0; }
+  .quadro { position: relative; line-height: 0; }
   .quadro canvas { display: block; }
   #sobre { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .palco.pincel #tela { cursor: none; }
   .palco.mira #tela { cursor: crosshair; }
   .palco.texto #tela { cursor: text; }
-  .palco.mao #tela { cursor: grab; }
-  .palco.arrastando #tela { cursor: grabbing; }
+  .palco.mao, .palco.mao #tela, .palco.mao .miniatura { cursor: grab; }
+  .palco.arrastando, .palco.arrastando #tela, .palco.arrastando .miniatura { cursor: grabbing; }
+  .palco.pegar-cor #tela { cursor: copy; }
   .pincel-cursor { position: fixed; z-index: 5; pointer-events: none; border-radius: 50%;
     border: 1.5px solid #000; box-shadow: 0 0 0 1.5px #fff; transform: translate(-50%, -50%); }
   .pincel-cursor[hidden] { display: none; }
+  .pincel-cursor.previa { border-width: 2px; background: rgba(10, 108, 255, .12); }
   .carregando { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); z-index: 2;
     padding: 4px 12px; border-radius: 999px; background: var(--painel); border: 1px solid var(--borda);
     color: var(--suave); font-size: 12px; }
   .carregando[hidden] { display: none; }
 
   .controles { display: flex; flex-direction: column; gap: 12px; }
-  .controles .ficha-cartao { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+  .controles .caixa { display: block; padding: 0; }
+  .caixa > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 12px 16px; cursor: pointer; list-style: none; user-select: none; }
+  .caixa > summary::-webkit-details-marker { display: none; }
+  .caixa > summary::after { content: "›"; font-size: 20px; line-height: 1; color: var(--suave); transition: transform .15s; }
+  .caixa[open] > summary::after { transform: rotate(90deg); }
+  .caixa-corpo { display: flex; flex-direction: column; gap: 10px; padding: 0 16px 14px; }
   .controles h2 { margin: 0; font-size: 15px; }
+  .controles h3 { margin: 4px 0 0; font-size: 13px; color: var(--suave); }
   .controles label { display: flex; flex-direction: column; gap: 2px; color: var(--texto); }
   .controles label.check { flex-direction: row; }
   .controles select, .controles textarea { min-height: 36px; }
   .controles textarea { resize: vertical; font: inherit; padding: 8px 10px; border-radius: var(--raio-campo); }
   .controles input[type=color] { width: 100%; min-height: 34px; padding: 2px; }
   .controles .ampliada-botoes button { min-height: 32px; padding: 4px 12px; font-size: 12px; }
-  .botoes-ferramenta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .botoes-ferramenta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .botoes-ferramenta button, .botoes-grade button { min-height: 40px; padding: 4px 4px; border-radius: 12px; font-size: 12px; }
+  .linha-cor { display: flex; align-items: end; gap: 6px; }
+  .linha-cor label { flex: 1; }
+  .linha-cor label[hidden], .linha-cor[hidden] { display: none; }
+  #contaGotas { min-height: 34px; padding: 4px 10px; border-radius: 10px; display: flex; align-items: center; gap: 4px; font-size: 12px; }
+  #contaGotas[aria-pressed="true"], .botoes-grade button[aria-pressed="true"],
   .botoes-ferramenta button[aria-pressed="true"] { background: var(--acento); color: var(--acento-txt); border-color: var(--acento); }
   .botoes-grade { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
   .opcoes-ferramenta { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; border-radius: 12px;
@@ -81,7 +103,7 @@
   <div class="ferramenta-cabecalho">
     <div>
       <h1>Editor de imagem</h1>
-      <p>Recorte, gire, melhore, tire o fundo branco, apague, desenhe e escreva. O original não muda.</p>
+      <p>Recorte, gire, melhore, tire o fundo branco, apague, desenhe e escreva. O original não muda. Abre também PDF e .zip com várias páginas.</p>
     </div>
     <button id="trocar" class="pilula" type="button" hidden>Trocar imagem</button>
   </div>
@@ -90,9 +112,9 @@
     <div class="soltar" id="zona">
       <span class="soltar-mais" aria-hidden="true">+</span>
       <strong>Solte uma imagem aqui</strong>
-      <span class="soltar-detalhe">JPG, PNG, TIFF, HEIC ou PDF (usa a 1ª página) · ou cole com ⌘V</span>
+      <span class="soltar-detalhe">JPG, PNG, TIFF, HEIC, PDF ou .zip (abre todas as páginas) · ou cole com ⌘V</span>
       <span class="soltar-escolhas">Ou <button class="zona-link" id="escolher" type="button">escolha um arquivo</button></span>
-      <input type="file" id="seletor" accept=".jpg,.jpeg,.png,.tif,.tiff,.heic,.pdf" hidden>
+      <input type="file" id="seletor" accept=".jpg,.jpeg,.png,.tif,.tiff,.heic,.pdf,.zip" hidden>
     </div>
   </div>
 
@@ -102,6 +124,12 @@
         <div class="grupo" role="group" aria-label="Histórico">
           <button id="desfazer" type="button" title="Desfazer (⌘Z)" disabled>↶ Desfazer</button>
           <button id="refazer" type="button" title="Refazer (⇧⌘Z)" disabled>↷ Refazer</button>
+        </div>
+        <div class="grupo" role="group" aria-label="Páginas" id="grupoPaginas" hidden>
+          <span class="rotulo">Página</span>
+          <button id="pagAnterior" type="button" title="Página anterior" aria-label="Página anterior">‹</button>
+          <output id="vPagina">1 de 1</output>
+          <button id="pagProxima" type="button" title="Próxima página" aria-label="Próxima página">›</button>
         </div>
         <div class="grupo" role="group" aria-label="Zoom">
           <span class="rotulo">Zoom</span>
@@ -118,25 +146,25 @@
         </div>
       </div>
       <div class="carregando" id="carregando" hidden>Processando…</div>
-      <div class="palco xadrez mira" id="palco">
-        <div class="quadro" id="quadro">
-          <canvas id="tela" aria-label="Imagem em edição"></canvas>
-          <canvas id="sobre" aria-hidden="true"></canvas>
-        </div>
+      <div class="palco xadrez mira" id="palco" title="Rolar dá zoom · Ctrl + arrastar move a vista">
+        <div class="paginas" id="paginas"></div>
+      </div>
+      <div class="quadro" id="quadro">
+        <canvas id="tela" aria-label="Imagem em edição"></canvas>
+        <canvas id="sobre" aria-hidden="true"></canvas>
       </div>
     </section>
 
     <aside class="controles" aria-label="Ferramentas do editor">
-      <div class="ficha-cartao">
-        <h2>Ferramentas</h2>
+      <details class="ficha-cartao caixa" data-caixa="ferramentas" open>
+        <summary><h2>Ferramentas</h2></summary>
+        <div class="caixa-corpo">
         <div class="botoes-ferramenta" role="group" aria-label="Ferramenta">
           <button type="button" data-ferramenta="selecao" title="Seleção (S)">Seleção</button>
-          <button type="button" data-ferramenta="apagar" title="Borracha (E)">Borracha</button>
-          <button type="button" data-ferramenta="restaurar" title="Restaurar o que foi apagado ou tirado com o fundo (R)">Restaurar</button>
+          <button type="button" data-ferramenta="borracha" title="Borracha: cobre com a cor escolhida, branco por padrão (E)">Borracha</button>
           <button type="button" data-ferramenta="pincel" title="Pincel (P)">Pincel</button>
           <button type="button" data-ferramenta="texto" title="Texto (T)">Texto</button>
           <button type="button" data-ferramenta="recortar" title="Recortar a imagem (C)">Recortar</button>
-          <button type="button" data-ferramenta="mao" title="Mover a vista quando há zoom (H)">Mover</button>
         </div>
 
         <div class="opcoes-ferramenta" id="opcoesFerramenta">
@@ -150,11 +178,18 @@
             <p class="atalhos">Arraste para selecionar. <kbd>Delete</kbd> apaga, <kbd>⌘C</kbd> copia, <kbd>⌘X</kbd> recorta, <kbd>⌘V</kbd> cola, <kbd>⌘A</kbd> seleciona tudo.</p>
           </div>
           <div id="opPincel" hidden>
-            <label>Tamanho do pincel
-              <span class="ajuste"><input type="range" id="tamanho" min="2" max="200" value="30"><output id="vTamanho" for="tamanho">30</output></span>
+            <label>Tamanho
+              <span class="ajuste"><input type="range" id="tamanho" class="tamanho-traco" min="2" max="200" value="30"><output class="v-tamanho-traco" for="tamanho">30</output></span>
             </label>
-            <label id="rotuloCor">Cor <input type="color" id="cor" value="#1a3fa8"></label>
-            <p class="atalhos"><kbd>[</kbd> e <kbd>]</kbd> mudam o tamanho.</p>
+            <div class="linha-cor">
+              <label id="rotuloCor">Cor do pincel <input type="color" id="cor" value="#1a3fa8"></label>
+              <label id="rotuloCorBorracha">Cor da borracha <input type="color" id="corBorracha" value="#ffffff"></label>
+              <button id="contaGotas" type="button" aria-pressed="false" title="Pegar a cor de um ponto da imagem (clique aqui e depois na imagem)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg>
+                Pegar
+              </button>
+            </div>
+            <p class="atalhos" id="dicaBorracha">Para cobrir uma anotação com a cor do papel, use “Pegar” e clique no papel ao lado.</p>
           </div>
           <div id="opTexto" hidden>
             <label>Texto <textarea id="texto" rows="2" placeholder="Clique na imagem e escreva"></textarea></label>
@@ -173,7 +208,6 @@
               <button id="aplicarRecorte" class="pilula leve" type="button" disabled>Aplicar recorte</button>
             </div>
           </div>
-          <div id="opMao" hidden><p class="atalhos">Arraste para mover a vista com zoom.</p></div>
           <div id="opColagem" hidden>
             <strong>Colagem</strong>
             <label>Tamanho
@@ -186,27 +220,21 @@
             <p class="atalhos">Arraste a colagem para posicionar.</p>
           </div>
         </div>
-      </div>
-
-      <div class="ficha-cartao">
-        <h2>Girar e endireitar</h2>
-        <div class="botoes-grade">
-          <button type="button" data-girar="-90">↺ Girar à esquerda</button>
-          <button type="button" data-girar="90">↻ Girar à direita</button>
-          <button type="button" data-espelhar="h">⇋ Espelhar</button>
-          <button type="button" data-espelhar="v">⇵ Virar de cabeça</button>
         </div>
-        <label>Endireitar (graus)
-          <span class="ajuste"><input type="range" id="angulo" min="-45" max="45" step="0.5" value="0"><output id="vAngulo" for="angulo">0</output></span>
+      </details>
+
+      <details class="ficha-cartao caixa" data-caixa="limpar">
+        <summary><h2>Limpar imagem</h2></summary>
+        <div class="caixa-corpo">
+        <p class="nota">Deixa transparente (para carimbos e assinaturas).</p>
+        <div class="botoes-grade" role="group" aria-label="Ferramenta de limpar">
+          <button type="button" data-ferramenta="apagar" title="Apaga deixando transparente">Borracha transparente</button>
+          <button type="button" data-ferramenta="restaurar" title="Traz de volta o que foi apagado, coberto ou tirado com o fundo (R)">Restaurar</button>
+        </div>
+        <label>Tamanho
+          <span class="ajuste"><input type="range" id="tamanhoLimpar" class="tamanho-traco" min="2" max="200" value="30"><output class="v-tamanho-traco" for="tamanhoLimpar">30</output></span>
         </label>
-        <div class="ampliada-botoes pendente-acoes" data-pendente="angulo" hidden>
-          <button class="pilula leve" type="button" data-aplicar>Aplicar</button>
-          <button class="pilula" type="button" data-cancelar>Cancelar</button>
-        </div>
-      </div>
-
-      <div class="ficha-cartao">
-        <h2>Remover fundo</h2>
+        <h3>Remover fundo branco</h3>
         <div class="ampliada-botoes">
           <button id="fundoPrevia" class="pilula leve" type="button">Remover fundo branco</button>
         </div>
@@ -229,10 +257,31 @@
           <button class="pilula" type="button" data-cancelar>Cancelar</button>
         </div>
         <p class="nota">Sobrou papel? Aumente a sensibilidade. Sumiu traço fraco? Diminua.</p>
-      </div>
+        </div>
+      </details>
 
-      <div class="ficha-cartao">
-        <h2>Melhorar</h2>
+      <details class="ficha-cartao caixa" data-caixa="girar">
+        <summary><h2>Girar e endireitar</h2></summary>
+        <div class="caixa-corpo">
+        <div class="botoes-grade">
+          <button type="button" data-girar="-90">↺ Girar à esquerda</button>
+          <button type="button" data-girar="90">↻ Girar à direita</button>
+          <button type="button" data-espelhar="h">⇋ Espelhar</button>
+          <button type="button" data-espelhar="v">⇵ Virar de cabeça</button>
+        </div>
+        <label>Endireitar (graus)
+          <span class="ajuste"><input type="range" id="angulo" min="-45" max="45" step="0.5" value="0"><output id="vAngulo" for="angulo">0</output></span>
+        </label>
+        <div class="ampliada-botoes pendente-acoes" data-pendente="angulo" hidden>
+          <button class="pilula leve" type="button" data-aplicar>Aplicar</button>
+          <button class="pilula" type="button" data-cancelar>Cancelar</button>
+        </div>
+        </div>
+      </details>
+
+      <details class="ficha-cartao caixa" data-caixa="melhorar">
+        <summary><h2>Melhorar</h2></summary>
+        <div class="caixa-corpo">
         <label>Brilho
           <span class="ajuste"><input type="range" id="brilho" min="-100" max="100" value="0"><output id="vBrilho" for="brilho">0</output></span>
         </label>
@@ -247,22 +296,27 @@
           <button class="pilula leve" type="button" data-aplicar>Aplicar</button>
           <button class="pilula" type="button" data-cancelar>Cancelar</button>
         </div>
-      </div>
+        </div>
+      </details>
 
-      <div class="ficha-cartao">
-        <h2>Filtros</h2>
+      <details class="ficha-cartao caixa" data-caixa="filtros">
+        <summary><h2>Filtros</h2></summary>
+        <div class="caixa-corpo">
         <div class="botoes-grade">
           <button type="button" data-filtro="cinza">Preto e branco</button>
           <button type="button" data-filtro="documento" title="Papel branco e escrita bem preta">Documento</button>
           <button type="button" data-filtro="inverter">Inverter cores</button>
           <button type="button" data-filtro="desfocar">Desfocar</button>
         </div>
-      </div>
+        </div>
+      </details>
 
-      <div class="ficha-cartao">
-        <h2>Histórico</h2>
+      <details class="ficha-cartao caixa" data-caixa="historico">
+        <summary><h2 id="tituloHistorico">Histórico</h2></summary>
+        <div class="caixa-corpo">
         <ol class="historico" id="historico"></ol>
-      </div>
+        </div>
+      </details>
     </aside>
   </div>
 </main>
@@ -273,10 +327,7 @@
   <label class="nome-arquivo">Nome do arquivo em Downloads
     <input id="nome" autocomplete="off" spellcheck="false" placeholder="ex.: carimbo editado">
   </label>
-  <select id="formato" aria-label="Formato">
-    <option value="png">PNG (transparente)</option>
-    <option value="jpg">JPG (fundo branco)</option>
-  </select>
+  <select id="formato" aria-label="Formato"></select>
   <label class="check"><input type="checkbox" id="recortarSobras" checked> Recortar sobras transparentes</label>
   <button id="mostrar" class="pilula leve" type="button" hidden>Mostrar no Finder</button>
   <button id="salvar" class="principal" type="button">Salvar</button>
@@ -287,7 +338,9 @@
 {% block script %}
 <script>
 const FILTROS = {{ filtros | tojson }};
-let atual = null;          // {id, nome}
+let paginas = [];          // [{id, nome, largura, altura, passos, refeitos, miniatura}] — uma por página aberta
+let ativa = 0;             // índice da página em edição
+let atual = null;          // a página em edição ({id, nome, ...})
 let passos = [], refeitos = [];
 let pendente = null;       // ajuste com prévia ainda não aplicado (fundo, melhorar, angulo)
 let flutuante = null;      // colagem ainda solta: {origem, bmp, x, y, escala}
@@ -296,6 +349,7 @@ let selecao = null;        // {x, y, l, a} em pixels da imagem (seleção ou rec
 let textoPos = null;
 let exibida = null;        // ImageBitmap da imagem mostrada
 let ferramenta = "selecao", zoom = 1, salvoDesdeMudanca = true, caminhoSalvo = "";
+let pegandoCor = false;    // conta-gotas: o próximo clique na imagem copia a cor
 const tela = $("tela"), ctx = tela.getContext("2d");
 const sobre = $("sobre"), sctx = sobre.getContext("2d");
 const palco = $("palco"), cursor = $("cursorPincel");
@@ -313,24 +367,99 @@ document.addEventListener("drop", e => {
 $("trocar").onclick = () => $("seletor").click();
 
 async function abrir(arquivo) {
-  if (atual && !salvoDesdeMudanca && passos.length && !confirm("A imagem atual não foi salva. Trocar mesmo assim?")) return;
+  if (atual && !salvoDesdeMudanca && paginas.some(p => p.passos.length) && !confirm("O que está aberto não foi salvo. Trocar mesmo assim?")) return;
   const fd = new FormData();
   fd.append("arquivo", arquivo, arquivo.name || "colada.png");
   $("carregando").hidden = false;
+  $("carregando").textContent = /\.(zip|pdf)$/i.test(arquivo.name || "") ? "Abrindo as páginas…" : "Processando…";
   const r = await fetch("/editor/enviar", { method: "POST", body: fd });
-  const d = await r.json();
-  $("carregando").hidden = true;
+  const d = await r.json().catch(() => ({ erro: "Não consegui abrir o arquivo." }));
+  $("carregando").hidden = true; $("carregando").textContent = "Processando…";
   if (!r.ok) { alert(d.erro); return; }
-  if (atual) fetch(`/editor/remover/${atual.id}`, { method: "POST" });
-  atual = d; passos = []; refeitos = []; pendente = null; flutuante = null; copia = null; selecao = null; textoPos = null;
+  paginas.forEach(p => { fetch(`/editor/remover/${p.id}`, { method: "POST" }); if (p.miniatura) URL.revokeObjectURL(p.miniatura); });
+  paginas = d.paginas.map(p => ({ ...p, passos: [], refeitos: [], miniatura: null }));
+  ativa = 0; atual = paginas[0];
+  passos = atual.passos; refeitos = atual.refeitos;
+  pendente = null; flutuante = null; copia = null; selecao = null; textoPos = null;
   zoom = 1; caminhoSalvo = ""; salvoDesdeMudanca = true;
   $("nome").value = d.sugestao;
+  montarFormatos();
   $("msgSalvar").textContent = ""; $("mostrar").hidden = true;
   $("entrada").hidden = true; $("editor").hidden = false; $("barraSalvar").hidden = false; $("trocar").hidden = false;
   zerarMelhorar(); $("angulo").value = 0; $("vAngulo").textContent = "0";
+  montarPaginas();
   escolherFerramenta(ferramenta);
   await renderizar();
   ajustarZoom();
+  carregarMiniaturas();
+}
+
+// ---------- páginas (zip ou PDF com várias) ----------
+function montarPaginas() {
+  const lista = $("paginas");
+  lista.innerHTML = paginas.map((p, i) => `<div class="pagina" data-i="${i}">
+      <div class="pagina-rotulo" ${paginas.length > 1 ? "" : "hidden"}>Página ${i + 1} de ${paginas.length} · ${esc(p.nome)}</div>
+      <div class="pagina-corpo"><img class="miniatura" alt="Página ${i + 1}" title="Clique para editar esta página"></div>
+    </div>`).join("");
+  lista.querySelectorAll(".pagina").forEach(caixa => {
+    caixa.querySelector(".miniatura").onclick = e => { if (!e.ctrlKey) ativarPagina(+caixa.dataset.i); };
+  });
+  $("grupoPaginas").hidden = paginas.length < 2;
+  colocarQuadro();
+}
+function colocarQuadro() {   // a tela de edição fica no lugar da página ativa; as outras mostram a miniatura
+  document.querySelectorAll("#paginas .pagina").forEach((caixa, i) => {
+    caixa.classList.toggle("ativa", i === ativa);
+    caixa.querySelector(".miniatura").hidden = i === ativa;
+    if (i === ativa) caixa.querySelector(".pagina-corpo").appendChild($("quadro"));
+  });
+  $("vPagina").textContent = `${ativa + 1} de ${paginas.length}`;
+  $("pagAnterior").disabled = ativa === 0;
+  $("pagProxima").disabled = ativa === paginas.length - 1;
+  $("tituloHistorico").textContent = paginas.length > 1 ? `Histórico · página ${ativa + 1}` : "Histórico";
+}
+async function miniatura(i) {
+  const p = paginas[i];
+  const r = await fetch("/editor/render", { method: "POST", headers: { "Content-Type": "application/json" },
+                                            body: JSON.stringify({ id: p.id, passos: p.passos, max: 1600 }) });
+  if (!r.ok || !paginas.includes(p)) return;
+  if (p.miniatura) URL.revokeObjectURL(p.miniatura);
+  p.miniatura = URL.createObjectURL(await r.blob());
+  const img = document.querySelector(`#paginas .pagina[data-i="${i}"] .miniatura`);
+  if (img) { img.onload = () => { p.l = img.naturalWidth; p.a = img.naturalHeight; tamanhoMiniaturas(); }; img.src = p.miniatura; }
+}
+async function carregarMiniaturas() {
+  const meus = paginas;
+  for (let i = 0; i < meus.length; i++) {
+    if (paginas !== meus) return;   // abriu outro arquivo no meio
+    if (i !== ativa) await miniatura(i);
+  }
+}
+function ativarPagina(i) {
+  if (i === ativa || !paginas[i]) return;
+  confirmar();
+  acao = null;
+  const saindo = ativa;
+  ativa = i; atual = paginas[i];
+  passos = atual.passos; refeitos = atual.refeitos;
+  selecao = null; textoPos = null; zoom = 1;
+  colocarQuadro();
+  miniatura(saindo);
+  mostrarOpcoes();
+  renderizar().then(() => {
+    ajustarZoom();
+    const caixa = document.querySelector(`#paginas .pagina[data-i="${i}"]`);
+    if (caixa) palco.scrollTo({ top: caixa.offsetTop - 8, left: 0 });
+  });
+}
+$("pagAnterior").onclick = () => ativarPagina(ativa - 1);
+$("pagProxima").onclick = () => ativarPagina(ativa + 1);
+function montarFormatos() {
+  const varias = paginas.length > 1;
+  $("formato").innerHTML = varias
+    ? `<option value="jpg">JPG, uma por página (pasta)</option><option value="pdf">PDF com todas as páginas</option>`
+    : `<option value="png">PNG (transparente)</option><option value="jpg">JPG (fundo branco)</option><option value="pdf">PDF</option>`;
+  $("recortarSobras").checked = !varias;
 }
 temTrabalhoPendente = () => !!atual && !salvoDesdeMudanca;
 
@@ -346,7 +475,7 @@ function rotulo(p) {
     case "recortar": return `Recortar (${p.l} × ${p.a})`;
     case "apagar_area": return "Apagar seleção";
     case "colar": return "Colar";
-    case "traco": return { apagar: "Borracha", restaurar: "Restaurar", pincel: "Pincel" }[p.modo];
+    case "traco": return { apagar: "Borracha transparente", restaurar: "Restaurar", pincel: "Pincel", borracha: "Borracha" }[p.modo];
     case "texto": return `Texto “${p.texto.length > 18 ? p.texto.slice(0, 18) + "…" : p.texto}”`;
   }
   return p.tipo;
@@ -360,12 +489,12 @@ function mostrarHistorico() {
   document.querySelectorAll(".pendente-acoes").forEach(b => { b.hidden = !pendente || pendente.tipo !== b.dataset.pendente; });
 }
 function adicionar(passo) {   // novo passo confirmado
-  passos.push(passo); refeitos = []; salvoDesdeMudanca = false;
+  passos.push(passo); refeitos.length = 0; salvoDesdeMudanca = false;
   return renderizar();
 }
 function confirmar() {   // antes de qualquer outra ação, o que está em prévia vira passo
   if (flutuante) fixarColagem(false);
-  if (pendente) { passos.push(pendente); refeitos = []; pendente = null; salvoDesdeMudanca = false; aposPendente(); }
+  if (pendente) { passos.push(pendente); refeitos.length = 0; pendente = null; salvoDesdeMudanca = false; aposPendente(); }
 }
 function desfazer() {
   if (flutuante) { flutuante = null; mostrarOpcoes(); desenharSobre(); mostrarHistorico(); return; }
@@ -398,6 +527,7 @@ async function renderizar() {
   const bmp = await createImageBitmap(await r.blob());
   if (meu !== pedido) return;
   exibida = bmp;
+  atual.l = bmp.width; atual.a = bmp.height;
   const mudouTamanho = tela.width !== bmp.width || tela.height !== bmp.height;
   if (mudouTamanho) { tela.width = sobre.width = bmp.width; tela.height = sobre.height = bmp.height; }
   ctx.globalCompositeOperation = "source-over";
@@ -446,15 +576,16 @@ function desenharSobre() {
 }
 
 // ---------- ferramentas ----------
-const PAINEIS = { selecao: "opSelecao", apagar: "opPincel", restaurar: "opPincel", pincel: "opPincel",
-                  texto: "opTexto", recortar: "opRecortar", mao: "opMao" };
+const PAINEIS = { selecao: "opSelecao", borracha: "opPincel", pincel: "opPincel", texto: "opTexto", recortar: "opRecortar" };
+const TRACOS = ["apagar", "restaurar", "pincel", "borracha"];
 function escolherFerramenta(f) {
   if (f !== ferramenta && (ferramenta === "selecao" || ferramenta === "recortar")) selecao = null;
   if (f !== "texto") textoPos = null;
   ferramenta = f;
   document.querySelectorAll("[data-ferramenta]").forEach(b => b.setAttribute("aria-pressed", b.dataset.ferramenta === f));
-  palco.classList.remove("pincel", "mira", "texto", "mao");
-  palco.classList.add({ apagar: "pincel", restaurar: "pincel", pincel: "pincel", texto: "texto", mao: "mao" }[f] || "mira");
+  palco.classList.remove("pincel", "mira", "texto");
+  palco.classList.add(TRACOS.includes(f) ? "pincel" : f === "texto" ? "texto" : "mira");
+  if (!PAINEIS[f]) pararPegarCor();
   cursor.hidden = true;
   mostrarOpcoes();
   desenharSobre();
@@ -462,14 +593,48 @@ function escolherFerramenta(f) {
 function mostrarOpcoes() {
   Object.values(PAINEIS).forEach(id => { $(id).hidden = true; });
   $("opColagem").hidden = !flutuante;
-  if (!flutuante) $(PAINEIS[ferramenta]).hidden = false;
+  if (!flutuante && PAINEIS[ferramenta]) $(PAINEIS[ferramenta]).hidden = false;
+  $("opcoesFerramenta").hidden = !flutuante && !PAINEIS[ferramenta];
   $("rotuloCor").hidden = ferramenta !== "pincel";
+  $("rotuloCorBorracha").hidden = $("dicaBorracha").hidden = ferramenta !== "borracha";
   $("aplicarRecorte").disabled = !selecao;
   $("porTexto").disabled = !textoPos || !$("texto").value.trim();
   ["selApagar", "selCopiar", "selRecortar"].forEach(id => { $(id).disabled = !selecao; });
 }
 document.querySelectorAll("[data-ferramenta]").forEach(b => b.onclick = () => { confirmar(); escolherFerramenta(b.dataset.ferramenta); });
-$("tamanho").addEventListener("input", () => { $("vTamanho").textContent = $("tamanho").value; });
+
+// tamanho do traço: as duas barras (Ferramentas e Limpar imagem) andam juntas e mostram o círculo na imagem
+let timerTamanho;
+document.querySelectorAll(".tamanho-traco").forEach(barra => barra.addEventListener("input", () => {
+  document.querySelectorAll(".tamanho-traco").forEach(b => { b.value = barra.value; });
+  document.querySelectorAll(".v-tamanho-traco").forEach(o => { o.textContent = barra.value; });
+  const d = +barra.value, q = palco.getBoundingClientRect();
+  Object.assign(cursor.style, { width: d + "px", height: d + "px", left: q.left + q.width / 2 + "px", top: q.top + q.height / 2 + "px" });
+  cursor.classList.add("previa"); cursor.hidden = false;
+  clearTimeout(timerTamanho);
+  timerTamanho = setTimeout(() => { cursor.classList.remove("previa"); cursor.hidden = true; }, 900);
+}));
+const tamanhoTraco = () => +$("tamanho").value;
+
+// conta-gotas: copia a cor de um ponto da imagem para a borracha ou o pincel
+function pararPegarCor() {
+  pegandoCor = false;
+  $("contaGotas").setAttribute("aria-pressed", "false");
+  palco.classList.remove("pegar-cor");
+}
+$("contaGotas").onclick = () => {
+  if (pegandoCor) { pararPegarCor(); return; }
+  pegandoCor = true;
+  $("contaGotas").setAttribute("aria-pressed", "true");
+  palco.classList.add("pegar-cor");
+};
+function pegarCor(p) {
+  const x = Math.min(tela.width - 1, Math.max(0, Math.floor(p[0]))), y = Math.min(tela.height - 1, Math.max(0, Math.floor(p[1])));
+  const [r, g, b, a] = ctx.getImageData(x, y, 1, 1).data;
+  const hex = a < 128 ? "#ffffff" : "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("");
+  $(ferramenta === "pincel" ? "cor" : "corBorracha").value = hex;
+  pararPegarCor();
+}
 
 // ---------- ponteiro ----------
 const escala = () => tela.width / (tela.getBoundingClientRect().width || tela.width);   // pixels da imagem por pixel da tela
@@ -492,11 +657,7 @@ tela.addEventListener("pointerdown", e => {
     acao = { tipo: "colagem", inicio: p, x: flutuante.x, y: flutuante.y };
     return;
   }
-  if (ferramenta === "mao") {
-    acao = { tipo: "vista", x: e.clientX, y: e.clientY, l: palco.scrollLeft, t: palco.scrollTop };
-    palco.classList.add("arrastando");
-    return;
-  }
+  if (pegandoCor) { pegarCor(p); acao = null; return; }
   if (pendente) confirmar();
   if (ferramenta === "selecao" || ferramenta === "recortar") {
     acao = { tipo: "retangulo", inicio: p };
@@ -507,19 +668,15 @@ tela.addEventListener("pointerdown", e => {
     textoPos = p; mostrarOpcoes(); desenharSobre(); $("texto").focus();
     return;
   }
-  const traco = { tipo: "traco", modo: ferramenta, r: +(+$("tamanho").value / 2 * escala()).toFixed(2),
-                  cor: $("cor").value, pontos: [p.map(v => +v.toFixed(1))] };
+  if (!TRACOS.includes(ferramenta)) return;
+  const traco = { tipo: "traco", modo: ferramenta, r: +(tamanhoTraco() / 2 * escala()).toFixed(2),
+                  cor: $(ferramenta === "borracha" ? "corBorracha" : "cor").value, pontos: [p.map(v => +v.toFixed(1))] };
   acao = { tipo: "traco", traco };
   pintar(traco, p, p);
 });
 tela.addEventListener("pointermove", e => {
   mostrarCursor(e);
   if (!acao) return;
-  if (acao.tipo === "vista") {
-    palco.scrollLeft = acao.l - (e.clientX - acao.x);
-    palco.scrollTop = acao.t - (e.clientY - acao.y);
-    return;
-  }
   const p = ponto(e);
   if (acao.tipo === "colagem") {
     flutuante.x = Math.round(acao.x + p[0] - acao.inicio[0]);
@@ -536,7 +693,7 @@ tela.addEventListener("pointermove", e => {
 });
 function soltar() {
   const a = acao;
-  acao = null; palco.classList.remove("arrastando");
+  acao = null;
   if (!a) return;
   if (a.tipo === "retangulo") {
     if (selecao && (selecao.l < 2 || selecao.a < 2)) selecao = null;
@@ -547,10 +704,13 @@ function soltar() {
 }
 tela.addEventListener("pointerup", soltar);
 tela.addEventListener("pointercancel", soltar);
-tela.addEventListener("pointerleave", () => { cursor.hidden = true; });
+tela.addEventListener("pointerleave", () => { if (!cursor.classList.contains("previa")) cursor.hidden = true; });
 function mostrarCursor(e) {
-  if (!["apagar", "restaurar", "pincel"].includes(ferramenta) || flutuante) { cursor.hidden = true; return; }
-  const d = +$("tamanho").value;
+  if (!TRACOS.includes(ferramenta) || flutuante || pegandoCor || e.ctrlKey || cursor.classList.contains("previa")) {
+    if (!cursor.classList.contains("previa")) cursor.hidden = true;
+    return;
+  }
+  const d = tamanhoTraco();
   Object.assign(cursor.style, { width: d + "px", height: d + "px", left: e.clientX + "px", top: e.clientY + "px" });
   cursor.hidden = false;
 }
@@ -580,7 +740,7 @@ async function copiarSelecao() {
   if (!exibida) return false;
   selecao = sel;
   const { x, y, l, a } = sel;
-  copia = { estado: passos.length, x, y, l, a, bmp: await createImageBitmap(exibida, x, y, l, a) };
+  copia = { pagina: atual.id, estado: passos.length, x, y, l, a, bmp: await createImageBitmap(exibida, x, y, l, a) };
   copiaNoSistema = false;
   // também vai para a área de transferência do Mac (para colar em outro app), sem esperar:
   // o navegador pode demorar ou recusar, e a cópia continua valendo dentro do editor
@@ -601,13 +761,19 @@ async function recortarSelecao() {
 }
 function colarInterna() {
   if (!copia) return false;
+  if (copia.pagina !== atual.id) {   // copiado de outra página: vai como imagem colada de fora
+    const c = new OffscreenCanvas(copia.l, copia.a);
+    c.getContext("2d").drawImage(copia.bmp, 0, 0);
+    c.convertToBlob({ type: "image/png" }).then(b => colarArquivo(new File([b], "colada.png", { type: "image/png" }), true));
+    return true;
+  }
   confirmar();
   flutuante = { origem: { estado: copia.estado, x: copia.x, y: copia.y, l: copia.l, a: copia.a },
                 bmp: copia.bmp, x: copia.x + 20, y: copia.y + 20, escala: 1 };
   abrirColagem();
   return true;
 }
-async function colarArquivo(arquivo) {
+async function colarArquivo(arquivo, daCopia = false) {
   if (!atual) { abrir(arquivo); return; }
   confirmar();
   const fd = new FormData();
@@ -616,6 +782,11 @@ async function colarArquivo(arquivo) {
   const d = await r.json();
   if (!r.ok) { alert(d.erro); return; }
   const bmp = await createImageBitmap(arquivo);
+  if (daCopia) {   // de outra página: mantém o tamanho e a posição de lá
+    flutuante = { origem: { anexo: d.anexo }, bmp, escala: 1, x: copia.x, y: copia.y };
+    abrirColagem();
+    return;
+  }
   // chega do tamanho guardado no servidor (pode ter sido reduzido) e cabendo na imagem
   const fator = d.largura / bmp.width;
   const bmpTrab = fator === 1 ? bmp : await createImageBitmap(bmp, { resizeWidth: d.largura, resizeHeight: d.altura });
@@ -635,7 +806,7 @@ function fixarColagem(redesenhar = true) {
   const f = flutuante;
   flutuante = null;
   passos.push({ tipo: "colar", origem: f.origem, x: f.x, y: f.y, escala: f.escala });
-  refeitos = []; salvoDesdeMudanca = false;
+  refeitos.length = 0; salvoDesdeMudanca = false;
   mostrarOpcoes();
   if (redesenhar) renderizar();
 }
@@ -704,7 +875,7 @@ let timerPrevia;
 function definirPendente(passo) {
   if (!atual) return;
   if (flutuante) fixarColagem(false);
-  if (pendente && pendente.tipo !== passo.tipo) { passos.push(pendente); refeitos = []; aposPendente(); }
+  if (pendente && pendente.tipo !== passo.tipo) { passos.push(pendente); refeitos.length = 0; aposPendente(); }
   pendente = passo;
   salvoDesdeMudanca = false;
   mostrarHistorico();
@@ -716,7 +887,7 @@ function aposPendente() {   // ajustes que somam voltam ao zero depois de aplica
 }
 function aplicarPendente() {
   if (!pendente) return;
-  passos.push(pendente); refeitos = []; pendente = null; aposPendente();
+  passos.push(pendente); refeitos.length = 0; pendente = null; aposPendente();
   renderizar();
 }
 function cancelarPendente() {
@@ -757,7 +928,8 @@ document.addEventListener("keydown", e => {
   const k = e.key.toLowerCase(), cmd = e.metaKey || e.ctrlKey;
   const digitando = !!e.target.matches?.("input:not([type=range]):not([type=checkbox]), select, textarea");
   if (e.key === "Escape") {
-    if (flutuante) $("cancelarColagem").click();
+    if (pegandoCor) pararPegarCor();
+    else if (flutuante) $("cancelarColagem").click();
     else if (pendente) cancelarPendente();
     else { selecao = null; textoPos = null; mostrarOpcoes(); desenharSobre(); }
     if (digitando) e.target.blur();
@@ -782,11 +954,10 @@ document.addEventListener("keydown", e => {
     e.preventDefault(); return;
   }
   if (e.key === "Delete" || e.key === "Backspace") { if (selecao && ferramenta === "selecao") { e.preventDefault(); apagarSelecao(); } return; }
-  const atalhos = { s: "selecao", e: "apagar", r: "restaurar", p: "pincel", t: "texto", c: "recortar", h: "mao" };
-  const t = $("tamanho");
+  const atalhos = { s: "selecao", e: "borracha", r: "restaurar", p: "pincel", t: "texto", c: "recortar" };
   if (atalhos[k]) { confirmar(); escolherFerramenta(atalhos[k]); }
-  else if (e.key === "[") { t.value = Math.max(+t.min, +t.value - 4); $("vTamanho").textContent = t.value; }
-  else if (e.key === "]") { t.value = Math.min(+t.max, +t.value + 4); $("vTamanho").textContent = t.value; }
+  else if (e.key === "PageDown") ativarPagina(ativa + 1);
+  else if (e.key === "PageUp") ativarPagina(ativa - 1);
   else if (e.key === "+" || e.key === "=") mudarZoom(1.25);
   else if (e.key === "-") mudarZoom(1 / 1.25);
   else if (e.key === "0") ajustarZoom();
@@ -795,18 +966,65 @@ document.addEventListener("keydown", e => {
 });
 
 // ---------- zoom e fundo da prévia ----------
-function caber() {
-  const w = palco.clientWidth - 32, h = palco.clientHeight - 32;
-  return Math.min(w / tela.width, h / tela.height, 1);
+function caberEm(l, a) {
+  const w = palco.clientWidth - 32, h = palco.clientHeight - 32 - (paginas.length > 1 ? 30 : 0);
+  return Math.min(w / l, h / a, 1);
+}
+const caber = () => caberEm(tela.width, tela.height);
+function tamanhoMiniaturas() {
+  document.querySelectorAll("#paginas .pagina").forEach((caixa, i) => {
+    const p = paginas[i];
+    if (i === ativa || !p) return;
+    const l = p.l || p.largura, a = p.a || p.altura;
+    caixa.querySelector(".miniatura").style.width = Math.max(40, Math.round(l * caberEm(l, a))) + "px";
+  });
 }
 function aplicarZoom() {
   if (!atual || !tela.width) return;
   tela.style.width = Math.max(40, Math.round(tela.width * caber() * zoom)) + "px";
   $("vZoom").textContent = Math.round(caber() * zoom * 100) + "%";
+  tamanhoMiniaturas();
   desenharSobre();
 }
 function mudarZoom(f) { zoom = Math.min(16, Math.max(0.25, zoom * f)); aplicarZoom(); }
 function ajustarZoom() { zoom = 1; aplicarZoom(); }
+
+// rolar sobre a imagem em edição dá zoom, mantendo parado o ponto embaixo do mouse
+tela.addEventListener("wheel", e => {
+  if (!exibida) return;
+  e.preventDefault();
+  const q = tela.getBoundingClientRect();
+  const fx = (e.clientX - q.left) / q.width, fy = (e.clientY - q.top) / q.height;
+  const delta = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+  mudarZoom(Math.exp(-delta * (e.ctrlKey ? 0.01 : 0.0015)));   // ctrlKey = pinça no trackpad
+  const n = tela.getBoundingClientRect();
+  palco.scrollLeft += n.left + fx * n.width - e.clientX;
+  palco.scrollTop += n.top + fy * n.height - e.clientY;
+}, { passive: false });
+
+// Ctrl + clique e arrastar move a vista, com qualquer ferramenta
+let vista = null;
+palco.addEventListener("pointerdown", e => {
+  if (!e.ctrlKey || !atual) return;
+  e.preventDefault(); e.stopPropagation();
+  palco.setPointerCapture(e.pointerId);
+  vista = { x: e.clientX, y: e.clientY, l: palco.scrollLeft, t: palco.scrollTop };
+  palco.classList.add("arrastando");
+  cursor.hidden = true;
+}, true);
+palco.addEventListener("pointermove", e => {
+  if (!vista) return;
+  palco.scrollLeft = vista.l - (e.clientX - vista.x);
+  palco.scrollTop = vista.t - (e.clientY - vista.y);
+});
+const soltarVista = () => { vista = null; palco.classList.remove("arrastando"); };
+palco.addEventListener("pointerup", soltarVista);
+palco.addEventListener("pointercancel", soltarVista);
+palco.addEventListener("contextmenu", e => e.preventDefault());   // no Mac, Ctrl + clique abriria o menu
+document.addEventListener("keydown", e => { if (e.key === "Control") palco.classList.add("mao"); });
+document.addEventListener("keyup", e => { if (e.key === "Control") palco.classList.remove("mao"); });
+window.addEventListener("blur", () => palco.classList.remove("mao"));
+
 $("zoomMais").onclick = () => mudarZoom(1.25);
 $("zoomMenos").onclick = () => mudarZoom(1 / 1.25);
 $("zoomAjustar").onclick = ajustarZoom;
@@ -819,20 +1037,26 @@ document.querySelectorAll("[data-fundo]").forEach(b => b.onclick = () => {
 
 // ---------- salvar ----------
 $("salvar").onclick = async () => {
-  const nome = $("nome").value.trim(), msg = $("msgSalvar");
+  const nome = $("nome").value.trim(), msg = $("msgSalvar"), formato = $("formato").value;
   if (!nome) { msg.textContent = "Dê um nome para o arquivo."; msg.className = "msg erro"; $("nome").focus(); return; }
   confirmar();
   mostrarHistorico();
   $("salvar").disabled = true;
-  msg.textContent = "Salvando…"; msg.className = "msg";
-  const r = await fetch("/editor/salvar", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id: atual.id, passos, nome, formato: $("formato").value, recortar: $("recortarSobras").checked }) });
+  msg.textContent = paginas.length > 1 ? `Salvando ${paginas.length} páginas…` : "Salvando…"; msg.className = "msg";
+  const variasOuPdf = paginas.length > 1 || formato === "pdf";
+  const corpo = variasOuPdf
+    ? { paginas: paginas.map(p => ({ id: p.id, passos: p.passos })), nome, formato, recortar: $("recortarSobras").checked }
+    : { id: atual.id, passos, nome, formato, recortar: $("recortarSobras").checked };
+  const r = await fetch(variasOuPdf ? "/editor/salvar_paginas" : "/editor/salvar",
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
   const d = await r.json().catch(() => ({ erro: "Não consegui salvar." }));
   $("salvar").disabled = false;
   renderizar();
   if (!r.ok) { msg.textContent = d.erro; msg.className = "msg erro"; return; }
   caminhoSalvo = d.caminho; salvoDesdeMudanca = true;
-  msg.textContent = `Salvo em Downloads/${d.arquivo} (${d.largura} × ${d.altura} px)`;
+  msg.textContent = !variasOuPdf ? `Salvo em Downloads/${d.arquivo} (${d.largura} × ${d.altura} px)`
+    : formato === "pdf" ? `Salvo em Downloads/${d.arquivo} (${d.paginas} ${d.paginas > 1 ? "páginas" : "página"})`
+    : `Salvo na pasta Downloads/${d.arquivo} (${d.paginas} JPGs)`;
   msg.className = "msg ok";
   $("mostrar").hidden = false;
 };
@@ -841,6 +1065,17 @@ $("mostrar").onclick = async () => {
                                              body: JSON.stringify({ caminho: caminhoSalvo }) });
   if (!r.ok) { const e = await r.json().catch(() => ({})); alert(e.erro || "Não consegui mostrar o arquivo."); }
 };
+
+// caixas da lateral: lembra quais você deixou abertas
+const CHAVE_CAIXAS = "editor-caixas-abertas";
+try {
+  const salvas = JSON.parse(localStorage.getItem(CHAVE_CAIXAS) || "null");
+  if (salvas) document.querySelectorAll(".caixa[data-caixa]").forEach(c => { c.open = salvas.includes(c.dataset.caixa); });
+} catch (e) { /* sem localStorage: fica o padrão */ }
+document.querySelectorAll(".caixa[data-caixa]").forEach(c => c.addEventListener("toggle", () => {
+  const abertas = [...document.querySelectorAll(".caixa[data-caixa]")].filter(x => x.open).map(x => x.dataset.caixa);
+  try { localStorage.setItem(CHAVE_CAIXAS, JSON.stringify(abertas)); } catch (e) { /* ignora */ }
+}));
 
 escolherFerramenta("selecao");
 </script>
