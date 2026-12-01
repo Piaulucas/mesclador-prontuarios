@@ -492,3 +492,22 @@ def test_salvar_paginas_recusa_pagina_vazia_nome_vazio_e_id_desconhecido(cliente
     assert salvar_paginas(cliente, [], "pdf").status_code == 400
     assert salvar_paginas(cliente, [{"id": "naoexiste", "passos": []}], "pdf").status_code == 404
     assert list(downloads.iterdir()) == []
+
+
+def test_editor_volta_limpo_depois_de_salvar(cliente):
+    html = cliente.get("/editor").get_data(as_text=True)
+    # depois de salvar, o editor fecha o arquivo e volta à tela de entrada, com o aviso do que foi salvo
+    trecho = html[html.index('caminhoSalvo = d.caminho;'):]
+    trecho = trecho[:trecho.index("};")]
+    assert trecho.index('$("msgSalvo").textContent = msg.textContent;') < trecho.index("fecharArquivo();") \
+        < trecho.index('$("avisoSalvo").hidden = false;')
+    fechar = html[html.index("function fecharArquivo()"):]
+    fechar = fechar[:fechar.index("\n}\n")]
+    assert "/editor/remover/" in fechar and "atual = null;" in fechar
+    assert '$("entrada").hidden = false;' in fechar and '$("editor").hidden = true;' in fechar
+    assert 'classList.remove("editando")' in fechar
+    # o aviso fica na tela de entrada, com o "Mostrar no Finder"
+    entrada = html[html.index('id="entrada"'):html.index('id="editor"')]
+    assert 'id="avisoSalvo"' in entrada and 'id="mostrarSalvo"' in entrada
+    # abrir outro arquivo esconde o aviso
+    assert '$("avisoSalvo").hidden = true;' in html
