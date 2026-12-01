@@ -38,6 +38,7 @@ mesclador/
   painel.py     Auditoria (/painel/) e dados do mês (/painel/dados)
   pendencias.py dados locais de faturas, tarefas e prazos (/pendencias)
   horas.py      contador manual e totais de horas (/horas)
+  calculadora.py calculadora de horas do balão no canto (/calculadora/)
   conversor.py  tela "Converter em JPG" (Blueprint /converter)
   editor.py     tela "Editor de imagem" (Blueprint /editor): histórico de passos refeito no servidor
                 (fundo, ajustes, filtros, geometria, traços, texto, seleção/colagem); salva PNG/JPG
@@ -49,7 +50,7 @@ mesclador/
   templates/    base.html (barra superior + JS comum), inicio.html, index.html,
                 painel.html, converter.html, editor.html; _ferramentas.css e _ampliada.html
                 (estilo e folha ampliada comuns a Mesclar e Converter)
-  static/       postit.js, ampliada.js (folha ampliada com os ajustes ao lado)
+  static/       calculadora.js (balão no canto), ampliada.js (folha ampliada com os ajustes ao lado)
 macos/          ícone e scripts da Área de trabalho.app
 tests/          pytest
 ```

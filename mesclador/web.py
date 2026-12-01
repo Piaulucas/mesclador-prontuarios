@@ -12,7 +12,7 @@ from pathlib import Path
 from flask import Flask, abort, jsonify, render_template, request, send_file
 from PIL import Image
 
-from . import conversor, editor, horas, imagens, navegador, painel, pendencias, pdfs, planilha, seletor, versao as codigo
+from . import calculadora, conversor, editor, horas, imagens, navegador, painel, pendencias, pdfs, planilha, seletor, versao as codigo
 
 IDENTIDADE = "mesclador"   # resposta do /ping, para saber se a porta é deste app
 
@@ -97,16 +97,12 @@ def create_app(config, pasta_temp=None, versao=None):
     def editor_imagem():
         return render_template("editor.html", pagina="editor", filtros=editor.FILTROS)
 
-    @app.get("/tarefas/janela")
-    def tarefas_janela():
-        """Painel de tarefas sozinho, numa aba que não navega (a janela por cima sai dela)."""
-        return render_template("tarefas_janela.html", pagina="tarefas")
-
     app.register_blueprint(conversor.criar_blueprint(temp))
     app.register_blueprint(editor.criar_blueprint(temp))
     app.register_blueprint(painel.criar_blueprint(config))
     app.register_blueprint(pendencias.criar_blueprint(config))
     app.register_blueprint(horas.criar_blueprint(config))
+    app.register_blueprint(calculadora.criar_blueprint())
 
     # ---------------------------------------------------------- arquivos
 
