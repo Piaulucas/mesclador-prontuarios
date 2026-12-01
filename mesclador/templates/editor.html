@@ -16,13 +16,13 @@
   .barra-editor .grupo { display: flex; align-items: center; gap: 2px; }
   .barra-editor .separador { width: 1px; height: 22px; background: var(--borda); }
   .barra-editor .empurra { margin-left: auto; }
-  .barra-editor button { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 9px;
+  .barra-editor button { white-space: nowrap; flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 9px;
     border-radius: 8px; border-color: transparent; background: transparent; font-size: 13px; color: var(--texto); }
   .barra-editor button:hover:not(:disabled) { background: var(--painel-suave); border-color: var(--borda); }
   .barra-editor button:disabled { opacity: .4; }
   .barra-editor button[aria-pressed="true"] { background: var(--acento-leve); border-color: var(--acento); color: var(--texto); }
-  .barra-editor button.principal { background: var(--acento); color: var(--acento-txt); border-color: var(--acento); padding: 4px 14px; }
-  .barra-editor output { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; color: var(--suave); }
+  .barra-editor button.principal { width: auto; background: var(--acento); color: var(--acento-txt); border-color: var(--acento); padding: 4px 14px; }
+  .barra-editor output { white-space: nowrap; min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; color: var(--suave); }
   .ferramentas-barra { padding: 2px; border: 1px solid var(--borda); border-radius: 10px; background: var(--painel-suave); }
   @media (max-width: 1100px) { .ferramentas-barra button span { display: none; } }
 
@@ -66,9 +66,17 @@
   .palco.texto #tela { cursor: text; }
   .palco.mao, .palco.mao #tela { cursor: grab; }
   .palco.arrastando, .palco.arrastando #tela { cursor: grabbing; }
-  .palco.pegar-cor #tela { cursor: copy; }
+  .palco.pegar-cor #tela { cursor: none; }
   .pincel-cursor { position: fixed; z-index: 5; pointer-events: none; border-radius: 50%;
     border: 1.5px solid #000; box-shadow: 0 0 0 1.5px #fff; transform: translate(-50%, -50%); }
+  .lupa { position: fixed; z-index: 6; width: 132px; height: 132px; pointer-events: none; border-radius: 50%;
+    transform: translate(-50%, -50%); box-shadow: 0 4px 18px rgba(0, 0, 0, .35); }
+  .caixa-texto { position: absolute; z-index: 2; line-height: 0; }
+  .caixa-texto textarea { display: block; margin: 0; padding: 0; border: 0; outline: 1.5px dashed #0a6cff;
+    outline-offset: 2px; background: rgba(255, 255, 255, .15); resize: none; overflow: hidden; white-space: pre;
+    font-family: Arial, Helvetica, sans-serif; line-height: 1.35; min-width: 1ch; }
+  .alca-texto { position: absolute; left: -26px; top: -4px; width: 22px; height: 22px; display: grid; place-items: center;
+    border-radius: 6px; background: #0a6cff; color: #fff; font-size: 14px; line-height: 1; cursor: move; user-select: none; }
   .pincel-cursor.previa { border-width: 2px; background: rgba(10, 108, 255, .12); }
   .carregando { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 2;
     padding: 4px 12px; border-radius: 999px; background: var(--painel); border: 1px solid var(--borda);
@@ -167,9 +175,9 @@
         <button id="pagProxima" type="button" title="Próxima página (PageDown)" aria-label="Próxima página">›</button>
       </div>
       <div class="grupo empurra">
-        <button id="trocar" type="button" title="Abrir outro arquivo">Abrir…</button>
+        <button id="trocar" type="button" title="Abrir outro arquivo">Abrir arquivo</button>
         <button id="verAjustes" type="button" aria-pressed="false" title="Limpar imagem, girar, melhorar, filtros e histórico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/></svg><span>Ajustes</span></button>
-        <button id="abrirSalvar" class="principal" type="button" title="Salvar (⌘S)">Salvar…</button>
+        <button id="abrirSalvar" class="principal" type="button" title="Salvar (⌘S)">Salvar</button>
       </div>
     </div>
 
@@ -181,7 +189,6 @@
               <button id="selRecortar" type="button" title="⌘X">Recortar</button>
               <button id="selColar" type="button" title="⌘V">Colar</button>
             </div>
-            <p class="atalhos">Arraste para selecionar. <kbd>Delete</kbd> apaga, <kbd>⌘C</kbd> copia, <kbd>⌘X</kbd> recorta, <kbd>⌘V</kbd> cola, <kbd>⌘A</kbd> seleciona tudo.</p>
           </div>
           <div id="opPincel" hidden>
             <label>Tamanho
@@ -190,15 +197,13 @@
             <div class="linha-cor">
               <label id="rotuloCor">Cor do pincel <input type="color" id="cor" value="#1a3fa8"></label>
               <label id="rotuloCorBorracha">Cor da borracha <input type="color" id="corBorracha" value="#ffffff"></label>
-              <button id="contaGotas" type="button" aria-pressed="false" title="Pegar a cor de um ponto da imagem (clique aqui e depois na imagem)">
+              <button id="contaGotas" type="button" aria-pressed="false" title="Escolher a cor de um ponto da imagem (clique aqui e depois na imagem)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg>
-                Pegar
+                Escolher cor
               </button>
             </div>
-            <p class="atalhos" id="dicaBorracha">“Pegar” e um clique no papel copiam a cor dele.</p>
           </div>
           <div id="opTexto" hidden>
-            <label>Texto <textarea id="texto" rows="2" placeholder="Clique na imagem e escreva"></textarea></label>
             <label>Tamanho da letra
               <span class="ajuste"><input type="range" id="tamTexto" min="8" max="300" value="48"><output id="vTamTexto" for="tamTexto">48</output></span>
             </label>
@@ -206,7 +211,7 @@
             <div class="ampliada-botoes">
               <button id="porTexto" class="pilula leve" type="button" disabled>Pôr texto</button>
             </div>
-            <p class="atalhos">Clique na imagem para escolher onde. <kbd>⌘Enter</kbd> põe o texto.</p>
+            <p class="atalhos">Clique na imagem para abrir a caixa de texto; arraste pela alça para mover.</p>
           </div>
           <div id="opRecortar" hidden>
             <p class="atalhos">Arraste sobre a imagem a área que fica. <kbd>Enter</kbd> aplica.</p>
@@ -342,10 +347,15 @@
   <div class="quadro" id="quadro">
     <canvas id="tela" aria-label="Imagem em edição"></canvas>
     <canvas id="sobre" aria-hidden="true"></canvas>
+    <div class="caixa-texto" id="caixaTexto" hidden>
+      <div class="alca-texto" id="alcaTexto" title="Arraste para mover o texto" aria-hidden="true">⠿</div>
+      <textarea id="texto" rows="1" spellcheck="false" placeholder="Escreva aqui" aria-label="Texto"></textarea>
+    </div>
   </div>
 </main>
 
 <div class="pincel-cursor" id="cursorPincel" hidden></div>
+<canvas class="lupa" id="lupa" width="132" height="132" hidden aria-hidden="true"></canvas>
 <div class="salvar-painel" id="barraSalvar" role="dialog" aria-label="Salvar" hidden>
   <label class="nome-arquivo">Nome do arquivo em Downloads
     <input id="nome" autocomplete="off" spellcheck="false" placeholder="ex.: carimbo editado">
@@ -586,14 +596,15 @@ function desenharSobre() {
     sctx.strokeStyle = "#fff"; sctx.strokeRect(x, y, l, a);
     sctx.lineDashOffset = 5 * s; sctx.strokeStyle = "#000"; sctx.strokeRect(x, y, l, a);
     sctx.setLineDash([]); sctx.lineDashOffset = 0;
+    if (!acao || acao.tipo !== "retangulo") {   // alças para arrastar e mudar o tamanho
+      const t = 8 * s;
+      sctx.fillStyle = "#fff"; sctx.strokeStyle = "#0a6cff"; sctx.lineWidth = lw;
+      for (const [hx, hy] of [[x, y], [x + l / 2, y], [x + l, y], [x, y + a / 2], [x + l, y + a / 2], [x, y + a], [x + l / 2, y + a], [x + l, y + a]]) {
+        sctx.fillRect(hx - t / 2, hy - t / 2, t, t); sctx.strokeRect(hx - t / 2, hy - t / 2, t, t);
+      }
+    }
   }
-  if (ferramenta === "texto" && textoPos) {
-    const tam = +$("tamTexto").value, txt = $("texto").value;
-    sctx.fillStyle = $("corTexto").value;
-    sctx.font = `${tam}px Arial, Helvetica, sans-serif`;
-    sctx.textBaseline = "top";
-    (txt || "▏").split("\n").forEach((linha, i) => sctx.fillText(linha, textoPos[0], textoPos[1] + i * tam * 1.35));
-  }
+  posicionarTexto();
   if (flutuante) {
     const { bmp, x, y, escala: e } = flutuante, w = bmp.width * e, h = bmp.height * e;
     sctx.drawImage(bmp, x, y, w, h);
@@ -607,7 +618,8 @@ const PAINEIS = { selecao: "opSelecao", borracha: "opPincel", pincel: "opPincel"
 const TRACOS = ["apagar", "restaurar", "pincel", "borracha"];
 function escolherFerramenta(f) {
   if (f !== ferramenta && (ferramenta === "selecao" || ferramenta === "recortar")) selecao = null;
-  if (f !== "texto") textoPos = null;
+  if (f !== "texto" && textoPos) { if ($("texto").value.trim()) porTexto(); else textoPos = null; }
+  tela.style.cursor = "";
   ferramenta = f;
   document.querySelectorAll("[data-ferramenta]").forEach(b => b.setAttribute("aria-pressed", b.dataset.ferramenta === f));
   palco.classList.remove("pincel", "mira", "texto");
@@ -623,7 +635,7 @@ function mostrarOpcoes() {
   if (!flutuante && PAINEIS[ferramenta]) $(PAINEIS[ferramenta]).hidden = false;
   $("opcoesFerramenta").hidden = !flutuante && !PAINEIS[ferramenta];
   $("rotuloCor").hidden = ferramenta !== "pincel";
-  $("rotuloCorBorracha").hidden = $("dicaBorracha").hidden = ferramenta !== "borracha";
+  $("rotuloCorBorracha").hidden = ferramenta !== "borracha";
   $("aplicarRecorte").disabled = !selecao;
   $("porTexto").disabled = !textoPos || !$("texto").value.trim();
   ["selApagar", "selCopiar", "selRecortar"].forEach(id => { $(id).disabled = !selecao; });
@@ -646,6 +658,7 @@ const tamanhoTraco = () => +$("tamanho").value;
 // conta-gotas: copia a cor de um ponto da imagem para a borracha ou o pincel
 function pararPegarCor() {
   pegandoCor = false;
+  $("lupa").hidden = true;
   $("contaGotas").setAttribute("aria-pressed", "false");
   palco.classList.remove("pegar-cor");
 }
@@ -687,12 +700,17 @@ tela.addEventListener("pointerdown", e => {
   if (pegandoCor) { pegarCor(p); acao = null; return; }
   if (pendente) confirmar();
   if (ferramenta === "selecao" || ferramenta === "recortar") {
+    const alca = selecao && alcaEm(p);
+    if (alca) { acao = { tipo: "alca", alca, original: { ...selecao } }; return; }
+    if (selecao && dentroDaSelecao(p)) { acao = { tipo: "moverSelecao", inicio: p, original: { ...selecao } }; return; }
     acao = { tipo: "retangulo", inicio: p };
     selecao = null; mostrarOpcoes(); desenharSobre();
     return;
   }
-  if (ferramenta === "texto") {
-    textoPos = p; mostrarOpcoes(); desenharSobre(); $("texto").focus();
+  if (ferramenta === "texto") {   // clicar abre a caixa de texto ali (o texto anterior, se houver, é posto antes)
+    if (textoPos && $("texto").value.trim()) porTexto();
+    textoPos = p; mostrarOpcoes(); desenharSobre();
+    setTimeout(() => $("texto").focus(), 0);
     return;
   }
   if (!TRACOS.includes(ferramenta)) return;
@@ -703,9 +721,21 @@ tela.addEventListener("pointerdown", e => {
 });
 tela.addEventListener("pointermove", e => {
   mostrarCursor(e);
-  if (!acao) return;
+  if (pegandoCor) mostrarLupa(e);
+  if (!acao) { cursorDaSelecao(e); return; }
   const p = ponto(e);
-  if (acao.tipo === "colagem") {
+  if (acao.tipo === "alca") {
+    const o = acao.original, h = acao.alca;
+    let x0 = o.x, y0 = o.y, x1 = o.x + o.l, y1 = o.y + o.a;
+    if (h.includes("w")) x0 = p[0]; if (h.includes("e")) x1 = p[0];
+    if (h.includes("n")) y0 = p[1]; if (h.includes("s")) y1 = p[1];
+    selecao = retangulo([x0, y0], [x1, y1]); mostrarOpcoes(); desenharSobre();
+  } else if (acao.tipo === "moverSelecao") {
+    const o = acao.original;
+    selecao = { ...o, x: Math.round(limitar(o.x + p[0] - acao.inicio[0], tela.width - o.l)),
+                      y: Math.round(limitar(o.y + p[1] - acao.inicio[1], tela.height - o.a)) };
+    desenharSobre();
+  } else if (acao.tipo === "colagem") {
     flutuante.x = Math.round(acao.x + p[0] - acao.inicio[0]);
     flutuante.y = Math.round(acao.y + p[1] - acao.inicio[1]);
     desenharSobre();
@@ -722,16 +752,57 @@ function soltar() {
   const a = acao;
   acao = null;
   if (!a) return;
-  if (a.tipo === "retangulo") {
+  if (a.tipo === "retangulo" || a.tipo === "alca") {
     if (selecao && (selecao.l < 2 || selecao.a < 2)) selecao = null;
     mostrarOpcoes(); desenharSobre();
+  } else if (a.tipo === "moverSelecao") {
+    desenharSobre();
   } else if (a.tipo === "traco") {
     adicionar(a.traco);
   }
 }
 tela.addEventListener("pointerup", soltar);
 tela.addEventListener("pointercancel", soltar);
-tela.addEventListener("pointerleave", () => { if (!cursor.classList.contains("previa")) cursor.hidden = true; });
+tela.addEventListener("pointerleave", () => { if (!cursor.classList.contains("previa")) cursor.hidden = true; $("lupa").hidden = true; });
+
+// alças da seleção: cantos e lados (n, s, e, w); perto da borda conta como alça
+function alcaEm(p) {
+  const t = 10 * escala(), { x, y, l, a } = selecao;
+  if (p[0] < x - t || p[0] > x + l + t || p[1] < y - t || p[1] > y + a + t) return null;
+  let h = "";
+  if (Math.abs(p[1] - y) <= t) h += "n"; else if (Math.abs(p[1] - (y + a)) <= t) h += "s";
+  if (Math.abs(p[0] - x) <= t) h += "w"; else if (Math.abs(p[0] - (x + l)) <= t) h += "e";
+  return h || null;
+}
+const dentroDaSelecao = p => p[0] > selecao.x && p[0] < selecao.x + selecao.l && p[1] > selecao.y && p[1] < selecao.y + selecao.a;
+function cursorDaSelecao(e) {
+  if (!selecao || !(ferramenta === "selecao" || ferramenta === "recortar") || flutuante) { tela.style.cursor = ""; return; }
+  const p = ponto(e), h = alcaEm(p);
+  tela.style.cursor = h ? `${h}-resize` : dentroDaSelecao(p) ? "move" : "";
+}
+
+// lupa do "Escolher cor": mostra os pixels em volta do cursor, ampliados, com a cor do centro na borda
+function mostrarLupa(e) {
+  const lupa = $("lupa"), lc = lupa.getContext("2d"), p = ponto(e);
+  const n = 15, tam = lupa.width, cx = Math.floor(p[0]), cy = Math.floor(p[1]);
+  lc.save();
+  lc.clearRect(0, 0, tam, tam);
+  lc.beginPath(); lc.arc(tam / 2, tam / 2, tam / 2 - 1, 0, Math.PI * 2); lc.clip();
+  lc.fillStyle = "#fff"; lc.fillRect(0, 0, tam, tam);
+  lc.imageSmoothingEnabled = false;
+  lc.drawImage(tela, cx - (n - 1) / 2, cy - (n - 1) / 2, n, n, 0, 0, tam, tam);
+  const px = tam / n;
+  lc.strokeStyle = "#000"; lc.lineWidth = 1.5; lc.strokeRect((tam - px) / 2, (tam - px) / 2, px, px);
+  const x = Math.min(tela.width - 1, Math.max(0, cx)), y = Math.min(tela.height - 1, Math.max(0, cy));
+  const [r, g, b, a] = ctx.getImageData(x, y, 1, 1).data;
+  lc.strokeStyle = a < 128 ? "#fff" : `rgb(${r}, ${g}, ${b})`; lc.lineWidth = 12;
+  lc.beginPath(); lc.arc(tam / 2, tam / 2, tam / 2 - 6, 0, Math.PI * 2); lc.stroke();
+  lc.restore();
+  lc.strokeStyle = "rgba(0, 0, 0, .5)"; lc.lineWidth = 1;
+  lc.beginPath(); lc.arc(tam / 2, tam / 2, tam / 2 - 0.5, 0, Math.PI * 2); lc.stroke();
+  Object.assign(lupa.style, { left: e.clientX + "px", top: e.clientY + "px" });
+  lupa.hidden = false;
+}
 function mostrarCursor(e) {
   if (!TRACOS.includes(ferramenta) || flutuante || pegandoCor || e.ctrlKey || cursor.classList.contains("previa")) {
     if (!cursor.classList.contains("previa")) cursor.hidden = true;
@@ -881,7 +952,8 @@ $("aplicarRecorte").onclick = aplicarRecorte;
 function porTexto() {
   const txt = $("texto").value;
   if (!textoPos || !txt.trim()) return;
-  confirmar();
+  if (flutuante) fixarColagem(false);
+  if (pendente) { passos.push(pendente); refeitos.length = 0; pendente = null; aposPendente(); }
   const [x, y] = textoPos;
   textoPos = null; $("texto").value = "";
   mostrarOpcoes();
@@ -889,8 +961,38 @@ function porTexto() {
 }
 $("porTexto").onclick = porTexto;
 ["texto", "tamTexto", "corTexto"].forEach(id => $(id).addEventListener("input", () => {
-  $("vTamTexto").textContent = $("tamTexto").value; mostrarOpcoes(); desenharSobre();
+  $("vTamTexto").textContent = $("tamTexto").value; mostrarOpcoes(); posicionarTexto();
 }));
+// a caixa fica na posição e no tamanho que o texto terá na imagem (acompanha o zoom)
+const medidor = document.createElement("canvas").getContext("2d");
+function posicionarTexto() {
+  const caixa = $("caixaTexto"), area = $("texto");
+  if (ferramenta !== "texto" || !textoPos || !tela.width) { caixa.hidden = true; return; }
+  const s = escala(), tam = +$("tamTexto").value;
+  medidor.font = `${tam}px Arial, Helvetica, sans-serif`;
+  const linhas = (area.value || " ").split("\n");
+  const largura = Math.max(...linhas.map(l => medidor.measureText(l || " ").width));
+  // Arial: o topo das letras fica ~0,12 do tamanho abaixo do topo da linha (1,35); no servidor fica em y
+  Object.assign(caixa.style, { left: textoPos[0] / s + "px", top: (textoPos[1] - 0.1165 * tam) / s + "px" });
+  Object.assign(area.style, { fontSize: tam / s + "px", color: $("corTexto").value,
+                              width: Math.ceil(largura / s) + 6 + "px", height: Math.ceil(linhas.length * tam * 1.35 / s) + "px" });
+  area.rows = linhas.length;
+  caixa.hidden = false;
+}
+let arrasteTexto = null;
+$("alcaTexto").addEventListener("pointerdown", e => {
+  e.preventDefault(); e.stopPropagation();
+  try { $("alcaTexto").setPointerCapture(e.pointerId); } catch (erro) { /* ponteiro já solto */ }
+  arrasteTexto = { x: e.clientX, y: e.clientY, pos: [...textoPos] };
+});
+$("alcaTexto").addEventListener("pointermove", e => {
+  if (!arrasteTexto) return;
+  const s = escala();
+  textoPos = [arrasteTexto.pos[0] + (e.clientX - arrasteTexto.x) * s, arrasteTexto.pos[1] + (e.clientY - arrasteTexto.y) * s];
+  posicionarTexto();
+});
+$("alcaTexto").addEventListener("pointerup", () => { arrasteTexto = null; $("texto").focus(); });
+$("alcaTexto").addEventListener("pointercancel", () => { arrasteTexto = null; });
 
 // ---------- girar, espelhar, filtros ----------
 document.querySelectorAll("[data-girar]").forEach(b => b.onclick = () => { confirmar(); selecao = null; adicionar({ tipo: "girar", graus: +b.dataset.girar }); });
@@ -959,7 +1061,7 @@ document.addEventListener("keydown", e => {
     else if (pegandoCor) pararPegarCor();
     else if (flutuante) $("cancelarColagem").click();
     else if (pendente) cancelarPendente();
-    else { selecao = null; textoPos = null; mostrarOpcoes(); desenharSobre(); }
+    else { selecao = null; textoPos = null; $("texto").value = ""; mostrarOpcoes(); desenharSobre(); }
     if (digitando) e.target.blur();
     return;
   }

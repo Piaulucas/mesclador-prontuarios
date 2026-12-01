@@ -278,6 +278,10 @@ def test_tela_editor_abre_e_aparece_no_menu(cliente):
     for caixa in ("limpar", "girar", "melhorar", "filtros", "historico"):
         assert f'data-caixa="{caixa}"' in html, caixa
     assert html.count('<details class="ficha-cartao caixa"') == 5
+    # texto numa caixa por cima da imagem (com alça para arrastar) e lupa do "Escolher cor"
+    for id_ in ("caixaTexto", "alcaTexto", "lupa"):
+        assert f'id="{id_}"' in html, id_
+    assert "Escolher cor" in html and "Pegar\n" not in html and ">Pegar<" not in html and "Abrir…" not in html
     assert html.count('" open>') == 1 and 'data-caixa="limpar" open>' in html
     assert ".zip" in html
     for f in editor.FILTROS:
