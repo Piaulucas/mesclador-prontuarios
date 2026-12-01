@@ -95,7 +95,7 @@ def create_app(config, pasta_temp=None, versao=None):
 
     @app.get("/editor")
     def editor_imagem():
-        return render_template("editor.html", pagina="editor")
+        return render_template("editor.html", pagina="editor", filtros=editor.FILTROS)
 
     @app.get("/tarefas/janela")
     def tarefas_janela():

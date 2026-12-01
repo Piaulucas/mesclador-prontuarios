@@ -50,13 +50,16 @@ Quando a folha escaneada está escura ou difícil de ler, a tela **Converter em 
 
 ## Editor de imagem
 
-Ferramenta avulsa para tirar o fundo branco de um **carimbo** ou **assinatura** (foto ou escaneado) e salvar um PNG transparente. Não abre nem grava prontuários.
+Editor avulso para fotos e escaneados (por exemplo, tirar o fundo branco de um **carimbo** ou **assinatura**). Não abre nem grava prontuários. O original nunca muda: cada edição entra no **Histórico** e pode ser desfeita (⌘Z) e refeita (⇧⌘Z).
 
-- Aceita JPG, PNG, TIFF, HEIC ou PDF (usa a 1ª página); imagens grandes são reduzidas a 2400 px no lado maior
-- **Remover fundo branco**: o papel some mesmo com sombra de foto; **Sensibilidade** controla o quanto de claro sai e **Suavidade das bordas** evita serrilhado. **Limpar pontinhos soltos** tira sujeira e **Cor da tinta** deixa o traço todo azul ou preto
-- **Melhorar**: brilho, contraste, cor (saturação) e nitidez
-- **Pincel**: **Borracha** apaga onde passar, **Restaurar** traz de volta e **Mover** arrasta quando há zoom; tamanho ajustável (teclas `[` e `]`), **Desfazer** (⌘Z). A prévia pode ser vista sobre xadrez, branco ou fundo escuro
-- **Salvar PNG** grava em `Downloads/<nome>.png` sem sobrescrever (cria `<nome> (2).png`), com opção de recortar as sobras transparentes, e **Mostrar no Finder**
+- **Abrir:** arraste ou escolha JPG, PNG, TIFF, HEIC ou PDF (usa a 1ª página), ou cole uma imagem com ⌘V. Imagens grandes são reduzidas a 2400 px no lado maior
+- **Seleção (S):** arraste um retângulo; **Delete** apaga (fica transparente), **⌘C** copia, **⌘X** recorta, **⌘V** cola e **⌘A** seleciona tudo. A colagem chega solta: arraste para posicionar, ajuste o tamanho e fixe com **Enter** (Esc cancela). O ⌘V também cola imagens copiadas de outros apps
+- **Borracha (E), Restaurar (R) e Pincel (P)** com tamanho ajustável (`[` e `]`); Restaurar traz de volta o que foi apagado ou tirado com o fundo
+- **Texto (T):** clique na imagem, escreva e escolha tamanho e cor
+- **Recortar (C), girar 90°, espelhar e endireitar** (ângulo livre com grade)
+- **Remover fundo branco:** o papel some mesmo com sombra de foto; ajuste sensibilidade, suavidade das bordas, limpeza de pontinhos e cor da tinta, com prévia antes de aplicar
+- **Melhorar** (brilho, contraste, saturação, nitidez) e **Filtros** (preto e branco, documento, inverter, desfocar)
+- **Salvar** em `Downloads/<nome>.png` (transparente) ou `.jpg` (fundo branco), sem sobrescrever (cria `<nome> (2)`), com opção de recortar as sobras transparentes, e **Mostrar no Finder**
 
 ## Auditoria
 
