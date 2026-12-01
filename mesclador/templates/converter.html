@@ -191,7 +191,7 @@ async function enviar(lista, origem = "") {
   if (erros.length) alert(erros.join("\n"));
 }
 ativarEntrada(enviar);
-temTrabalhoPendente = () => paginas.length > 0 && !pastaExportada;
+temTrabalhoPendente = () => paginas.length > 0;   // depois de exportar a tela já volta limpa
 
 // ---------- páginas ----------
 function desenhar() {
@@ -237,7 +237,8 @@ function desenhar() {
   carregarControles();
   atualizarResumo();
   // a pasta de saída só é pedida quando já há o que exportar
-  $("barraExportar").hidden = !paginas.length;
+  // sem páginas, a barra só continua à vista para mostrar o que acabou de ser exportado
+  $("barraExportar").hidden = !paginas.length && !pastaExportada;
   $("exportar").disabled = !paginas.length;
   $("exportar").textContent = paginas.length ? `Exportar ${paginas.length} JPG` : "Exportar JPG";
   mostrarDestino();
@@ -278,6 +279,10 @@ $("exportar").onclick = async () => {
   $("msgExportar").textContent = `${resp.quantidade} JPG(s) em Downloads/${resp.nome_pasta}`;
   $("msgExportar").className = "msg ok";
   $("mostrar").hidden = false;
+  // pronto para a próxima: a tela volta limpa (a mensagem e o "Mostrar no Finder" ficam)
+  paginas.forEach(p => fetch(`/converter/remover/${p.id}`, { method: "POST" }));
+  paginas = []; selecionadaId = null; $("nome").value = "";
+  desenhar();
 };
 $("mostrar").onclick = async () => {
   const r = await fetch("/converter/mostrar", { method: "POST", headers: { "Content-Type": "application/json" },

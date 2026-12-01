@@ -4,6 +4,7 @@
 {% block estilos %}
 {% include "_ferramentas.css" %}
   .editor-entrada .soltar { min-height: 300px; }
+  .aviso-salvo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
   .editor-entrada[hidden], .editor[hidden], [hidden] { display: none !important; }
 
   /* com a imagem aberta, o editor ocupa a tela toda abaixo da barra do app (como o Pré-visualização) */
@@ -150,6 +151,10 @@
       <span class="soltar-detalhe">JPG, PNG, TIFF, HEIC, PDF ou .zip (abre todas as páginas) · ou cole com ⌘V</span>
       <span class="soltar-escolhas">Ou <button class="zona-link" id="escolher" type="button">escolha um arquivo</button></span>
       <input type="file" id="seletor" accept=".jpg,.jpeg,.png,.tif,.tiff,.heic,.pdf,.zip" hidden>
+    </div>
+    <div class="aviso-salvo" id="avisoSalvo" hidden>
+      <div id="msgSalvo" class="msg ok" role="status"></div>
+      <button id="mostrarSalvo" class="pilula leve" type="button">Mostrar no Finder</button>
     </div>
   </div>
 
@@ -443,7 +448,7 @@ async function abrir(arquivo) {
   zoom = 1; caminhoSalvo = ""; salvoDesdeMudanca = true;
   $("nome").value = d.sugestao;
   montarFormatos();
-  $("msgSalvar").textContent = ""; $("mostrar").hidden = true;
+  $("msgSalvar").textContent = ""; $("mostrar").hidden = true; $("avisoSalvo").hidden = true;
   $("entrada").hidden = true; $("editor").hidden = false; $("barraSalvar").hidden = true;
   $("principal").classList.add("editando");
   zerarMelhorar(); $("angulo").value = 0; $("vAngulo").textContent = "0";
@@ -1361,7 +1366,23 @@ $("salvar").onclick = async () => {
     : `Salvo na pasta Downloads/${d.arquivo} (${d.paginas} JPGs)`;
   msg.className = "msg ok";
   $("mostrar").hidden = false;
+  // pronto para a próxima: a tela volta limpa, com o aviso do que foi salvo
+  $("msgSalvo").textContent = msg.textContent;
+  fecharArquivo();
+  $("avisoSalvo").hidden = false;
 };
+function fecharArquivo() {   // descarta o que está aberto e volta à tela de entrada
+  paginas.forEach(p => { fetch(`/editor/remover/${p.id}`, { method: "POST" }); if (p.miniatura) URL.revokeObjectURL(p.miniatura); });
+  clearTimeout(timerMiniatura);
+  paginas = []; atual = null; ativa = 0; passos = []; refeitos = [];
+  pendente = null; flutuante = null; selecao = null; textoPos = null; acao = null;
+  $("caixaTexto").hidden = true; cursor.hidden = true; $("lupa").hidden = true;
+  salvoDesdeMudanca = true;
+  $("barraSalvar").hidden = true; $("editor").hidden = true; $("entrada").hidden = false;
+  $("principal").classList.remove("editando");
+  window.scrollTo(0, 0);
+}
+$("mostrarSalvo").onclick = () => $("mostrar").onclick();
 $("mostrar").onclick = async () => {
   const r = await fetch("/editor/mostrar", { method: "POST", headers: { "Content-Type": "application/json" },
                                              body: JSON.stringify({ caminho: caminhoSalvo }) });

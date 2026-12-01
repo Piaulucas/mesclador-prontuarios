@@ -33,12 +33,22 @@ def test_tela_converter_abre(cliente):
     assert "Exportar ${paginas.length} JPG" in html
 
 
+def test_converter_volta_limpo_depois_de_exportar(cliente):
+    html = cliente.get("/converter").get_data(as_text=True)
+    # depois de exportar, as páginas saem da tela (e do servidor); a mensagem e o "Mostrar no Finder" ficam
+    trecho = html[html.index("pastaExportada = resp.pasta;"):]
+    trecho = trecho[:trecho.index("};")]
+    assert "/converter/remover/" in trecho and "paginas = [];" in trecho and '$("nome").value = "";' in trecho
+    assert trecho.index('$("mostrar").hidden = false;') < trecho.index("desenhar();")
+    assert "temTrabalhoPendente = () => paginas.length > 0;" in html
+
+
 def test_converter_pede_a_pasta_so_quando_ha_paginas(cliente):
     html = cliente.get("/converter").get_data(as_text=True)
     # o nome da pasta fica na barra de exportação, que começa escondida e aparece com as páginas
     assert '<div class="barra-fixa" id="barraExportar" role="region" aria-label="Exportar os JPG" hidden>' in html
     assert html.index('id="barraExportar"') < html.index('id="nome"') < html.index('id="exportar"')
-    assert '$("barraExportar").hidden = !paginas.length;' in html
+    assert '$("barraExportar").hidden = !paginas.length && !pastaExportada;' in html
     assert "Pasta de saída" not in html
     assert f"const DPI = {imagens.DPI_EXPORTACAO};" in html
 
