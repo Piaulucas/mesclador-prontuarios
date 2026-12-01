@@ -23,7 +23,9 @@ na planilha de faturamento; Converter em JPG ajusta a legibilidade. Leia o `READ
 - **Sem dependências novas** sem pedir antes. Front-end sem bibliotecas externas (funciona offline).
 - **Conteúdo do documento não se edita.** Ajustes de imagem valem para a página inteira
   (brilho, contraste, realce, giro). Não crie ferramentas para apagar, recortar trechos ou
-  alterar o que está escrito num prontuário.
+  alterar o que está escrito num prontuário. Exceção delimitada: o **Editor de imagem**
+  (`editor.py`, borracha e remoção de fundo) é avulso, para carimbos/assinaturas enviados na hora;
+  ele não abre, não lê e não grava prontuários, e não deve ser ligado ao Mesclar nem ao Converter.
 - Não sobrescreva arquivos do usuário sem confirmação (o app já segue isso; mantenha).
 
 ## Estrutura
@@ -37,13 +39,14 @@ mesclador/
   pendencias.py dados locais de faturas, tarefas e prazos (/pendencias)
   horas.py      contador manual e totais de horas (/horas)
   conversor.py  tela "Converter em JPG" (Blueprint /converter)
+  editor.py     tela "Editor de imagem" (Blueprint /editor): fundo transparente, ajustes, PNG
   imagens.py    renderização de páginas e ajustes de imagem
   pdfs.py       miniaturas, zip, mesclagem
   planilha.py   leitura da planilha de faturamento e conferência de nomes
   navegador.py  focar/fechar a aba no Chrome/Safari (AppleScript)
   seletor.py    seletor de pastas nativo do macOS
   templates/    base.html (barra superior + JS comum), inicio.html, index.html,
-                painel.html, converter.html; _ferramentas.css e _ampliada.html
+                painel.html, converter.html, editor.html; _ferramentas.css e _ampliada.html
                 (estilo e folha ampliada comuns a Mesclar e Converter)
   static/       postit.js, ampliada.js (folha ampliada com os ajustes ao lado)
 macos/          ícone e scripts da Área de trabalho.app

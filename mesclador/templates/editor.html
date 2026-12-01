@@ -1,0 +1,423 @@
+{% extends "base.html" %}
+{% block titulo %}Editor de imagem · Área de trabalho{% endblock %}
+
+{% block estilos %}
+{% include "_ferramentas.css" %}
+  .editor-entrada .soltar { min-height: 300px; }
+  .editor-entrada[hidden], .editor[hidden] { display: none; }
+  .editor { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+  .palco-moldura { position: relative; min-width: 0; background: var(--painel); border: 1px solid var(--borda);
+    border-radius: var(--raio); box-shadow: var(--sombra); overflow: hidden; }
+  .palco-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 12px;
+    border-bottom: 1px solid var(--borda); font-size: 13px; }
+  .palco-barra .grupo { display: flex; align-items: center; gap: 4px; }
+  .palco-barra button { min-height: 32px; padding: 4px 10px; border-radius: 10px; font-size: 13px; }
+  .palco-barra button[aria-pressed="true"] { background: var(--acento); color: var(--acento-txt); border-color: var(--acento); }
+  .palco-barra .rotulo { color: var(--suave); font-weight: 650; }
+  .palco-barra output { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+  .palco { position: relative; height: calc(100vh - 340px); min-height: 360px; overflow: auto;
+    display: grid; place-items: center; touch-action: none; }
+  .palco.xadrez { background-color: #fff;
+    background-image: conic-gradient(#e6e6e6 25%, #fff 0 50%, #e6e6e6 0 75%, #fff 0);
+    background-size: 20px 20px; }
+  .palco.branco { background: #fff; }
+  .palco.escuro { background: #2b2b2b; }
+  .palco canvas { display: block; margin: 16px; image-rendering: auto; }
+  .palco.pincel canvas { cursor: none; }
+  .palco.mao canvas { cursor: grab; }
+  .palco.mao.arrastando canvas { cursor: grabbing; }
+  .pincel-cursor { position: fixed; z-index: 5; pointer-events: none; border-radius: 50%;
+    border: 1.5px solid #000; box-shadow: 0 0 0 1.5px #fff; transform: translate(-50%, -50%); }
+  .pincel-cursor[hidden] { display: none; }
+  .carregando { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); z-index: 2;
+    padding: 4px 12px; border-radius: 999px; background: var(--painel); border: 1px solid var(--borda);
+    color: var(--suave); font-size: 12px; }
+  .carregando[hidden] { display: none; }
+
+  .controles { display: flex; flex-direction: column; gap: 12px; }
+  .controles .ficha-cartao { display: flex; flex-direction: column; gap: 10px; }
+  .controles h2 { margin: 0; font-size: 15px; }
+  .controles label { display: flex; flex-direction: column; gap: 2px; color: var(--texto); }
+  .controles label.check { flex-direction: row; }
+  .controles select { min-height: 36px; }
+  .controles .ampliada-botoes button { min-height: 32px; padding: 4px 12px; font-size: 12px; }
+  .ferramentas-pincel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .ferramentas-pincel button { min-height: 40px; padding: 4px 6px; border-radius: 12px; font-size: 13px; }
+  .ferramentas-pincel button[aria-pressed="true"] { background: var(--acento); color: var(--acento-txt); border-color: var(--acento); }
+  .ficha-cartao.desligado .depende-fundo { opacity: .45; pointer-events: none; }
+
+  .barra-fixa label.nome-arquivo { flex: 1 1 220px; min-width: 0; font-size: 12px; font-weight: 650; color: var(--suave); }
+  .barra-fixa label.nome-arquivo input { font-size: 14px; }
+  .barra-fixa .check { font-size: 13px; }
+  #mostrar[hidden] { display: none; }
+  #msgSalvar { flex: 1 1 100%; }
+  #msgSalvar:empty { display: none; }
+
+  @media (max-width: 900px) {
+    .editor { grid-template-columns: minmax(0, 1fr); }
+    .palco { height: 60vh; }
+  }
+{% endblock %}
+
+{% block conteudo %}
+<main class="ferramenta">
+  <div class="ferramenta-cabecalho">
+    <div>
+      <h1>Editor de imagem</h1>
+      <p>Tira o fundo branco de carimbos e assinaturas e salva um PNG transparente em Downloads.</p>
+    </div>
+    <button id="trocar" class="pilula" type="button" hidden>Trocar imagem</button>
+  </div>
+
+  <div class="editor-entrada" id="entrada">
+    <div class="soltar" id="zona">
+      <span class="soltar-mais" aria-hidden="true">+</span>
+      <strong>Solte uma imagem aqui</strong>
+      <span class="soltar-detalhe">JPG, PNG, TIFF, HEIC ou PDF (usa a 1ª página) · foto ou escaneado</span>
+      <span class="soltar-escolhas">Ou <button class="zona-link" id="escolher" type="button">escolha um arquivo</button></span>
+      <input type="file" id="seletor" accept=".jpg,.jpeg,.png,.tif,.tiff,.heic,.pdf" hidden>
+    </div>
+  </div>
+
+  <div class="editor" id="editor" hidden>
+    <section class="palco-moldura" aria-label="Imagem">
+      <div class="palco-barra">
+        <div class="grupo" role="group" aria-label="Zoom">
+          <span class="rotulo">Zoom</span>
+          <button id="zoomMenos" type="button" title="Diminuir (−)" aria-label="Diminuir zoom">−</button>
+          <output id="vZoom">100%</output>
+          <button id="zoomMais" type="button" title="Aumentar (+)" aria-label="Aumentar zoom">+</button>
+          <button id="zoomAjustar" type="button" title="Caber na tela (0)">Caber</button>
+        </div>
+        <div class="grupo" role="group" aria-label="Fundo da prévia">
+          <span class="rotulo">Ver sobre</span>
+          <button type="button" data-fundo="xadrez" aria-pressed="true" title="Xadrez = transparente">Xadrez</button>
+          <button type="button" data-fundo="branco" aria-pressed="false">Branco</button>
+          <button type="button" data-fundo="escuro" aria-pressed="false" title="Mostra sobras de branco nas bordas">Escuro</button>
+        </div>
+      </div>
+      <div class="carregando" id="carregando" hidden>Processando…</div>
+      <div class="palco xadrez pincel" id="palco">
+        <canvas id="tela" aria-label="Imagem em edição"></canvas>
+      </div>
+    </section>
+
+    <aside class="controles" aria-label="Ferramentas do editor">
+      <div class="ficha-cartao">
+        <h2>Pincel</h2>
+        <div class="ferramentas-pincel" role="group" aria-label="Ferramenta">
+          <button type="button" data-modo="apagar" aria-pressed="true" title="Apaga onde passar (E)">Borracha</button>
+          <button type="button" data-modo="restaurar" aria-pressed="false" title="Traz de volta o que foi apagado (R)">Restaurar</button>
+          <button type="button" data-modo="mao" aria-pressed="false" title="Arrasta a imagem quando há zoom (H)">Mover</button>
+        </div>
+        <label>Tamanho do pincel
+          <span class="ajuste"><input type="range" id="tamanho" min="4" max="200" value="30"><output id="vTamanho" for="tamanho">30</output></span>
+        </label>
+        <div class="ampliada-botoes">
+          <button id="desfazer" class="pilula" type="button" title="⌘Z" disabled>Desfazer</button>
+          <button id="limparPincel" class="pilula" type="button" disabled>Desfazer todo o pincel</button>
+        </div>
+        <p class="nota">Teclas: [ e ] mudam o tamanho; ⌘Z desfaz.</p>
+      </div>
+
+      <div class="ficha-cartao" id="cartaoFundo">
+        <h2>Fundo</h2>
+        <label class="check"><input type="checkbox" id="fundo" checked> Remover fundo branco</label>
+        <label class="depende-fundo">Sensibilidade
+          <span class="ajuste"><input type="range" id="limiar" min="0" max="100" value="30"><output id="vLimiar" for="limiar">30</output></span>
+        </label>
+        <label class="depende-fundo">Suavidade das bordas
+          <span class="ajuste"><input type="range" id="suavidade" min="0" max="100" value="40"><output id="vSuavidade" for="suavidade">40</output></span>
+        </label>
+        <label class="check depende-fundo"><input type="checkbox" id="pontinhos"> Limpar pontinhos soltos</label>
+        <label class="depende-fundo">Cor da tinta
+          <select id="tinta">
+            <option value="original">Original</option>
+            <option value="azul">Azul</option>
+            <option value="preta">Preta</option>
+          </select>
+        </label>
+        <p class="nota">Sobrou papel? Aumente a sensibilidade. Sumiu traço fraco? Diminua.</p>
+      </div>
+
+      <div class="ficha-cartao">
+        <h2>Melhorar</h2>
+        <label>Brilho
+          <span class="ajuste"><input type="range" id="brilho" min="-100" max="100" value="0"><output id="vBrilho" for="brilho">0</output></span>
+        </label>
+        <label>Contraste
+          <span class="ajuste"><input type="range" id="contraste" min="-100" max="100" value="0"><output id="vContraste" for="contraste">0</output></span>
+        </label>
+        <label>Cor (saturação)
+          <span class="ajuste"><input type="range" id="saturacao" min="-100" max="100" value="0"><output id="vSaturacao" for="saturacao">0</output></span>
+        </label>
+        <label class="check"><input type="checkbox" id="nitidez"> Mais nitidez</label>
+        <div class="ampliada-botoes">
+          <button id="restaurarAjustes" class="pilula" type="button">Restaurar ajustes</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<div class="pincel-cursor" id="cursorPincel" hidden></div>
+
+<div class="barra-fixa" id="barraSalvar" role="region" aria-label="Salvar a imagem" hidden>
+  <label class="nome-arquivo">Nome do PNG em Downloads
+    <input id="nome" autocomplete="off" spellcheck="false" placeholder="ex.: carimbo sem fundo">
+  </label>
+  <label class="check"><input type="checkbox" id="recortar" checked> Recortar as sobras transparentes</label>
+  <button id="mostrar" class="pilula leve" type="button" hidden>Mostrar no Finder</button>
+  <button id="salvar" class="principal" type="button">Salvar PNG</button>
+  <div id="msgSalvar" class="msg" role="status"></div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+const PADRAO = { fundo: true, limiar: 30, suavidade: 40, pontinhos: false, tinta: "original",
+                 brilho: 0, contraste: 0, saturacao: 0, nitidez: false };
+let atual = null;          // {id, nome, largura, altura}
+let opc = { ...PADRAO };
+let tracos = [];           // [{modo: "apagar"|"restaurar", r, pontos: [[x, y], ...]}] em pixels da imagem
+let base = null;           // imagem processada pelo servidor (sem o pincel)
+let modo = "apagar", zoom = 1, salvoDesdeMudanca = true, caminhoSalvo = "";
+const tela = $("tela"), ctx = tela.getContext("2d");
+const aux = document.createElement("canvas"), auxCtx = aux.getContext("2d");
+
+// ---------- entrada ----------
+$("escolher").onclick = () => $("seletor").click();
+$("seletor").onchange = e => { if (e.target.files[0]) abrir(e.target.files[0]); e.target.value = ""; };
+document.addEventListener("dragover", e => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); $("zona").classList.add("ativa"); } });
+document.addEventListener("dragleave", e => { if (!e.relatedTarget) $("zona").classList.remove("ativa"); });
+document.addEventListener("drop", e => {
+  if (![...e.dataTransfer.types].includes("Files")) return;
+  e.preventDefault(); $("zona").classList.remove("ativa");
+  const f = e.dataTransfer.files[0];
+  if (f) abrir(f);
+});
+
+async function abrir(arquivo) {
+  if (atual && !salvoDesdeMudanca && !confirm("A imagem atual não foi salva. Trocar mesmo assim?")) return;
+  const fd = new FormData();
+  fd.append("arquivo", arquivo, arquivo.name);
+  $("carregando").hidden = false;
+  const r = await fetch("/editor/enviar", { method: "POST", body: fd });
+  const d = await r.json();
+  $("carregando").hidden = true;
+  if (!r.ok) { alert(d.erro); return; }
+  if (atual) fetch(`/editor/remover/${atual.id}`, { method: "POST" });
+  atual = d; tracos = []; zoom = 1; caminhoSalvo = ""; salvoDesdeMudanca = false;
+  tela.width = aux.width = d.largura; tela.height = aux.height = d.altura;
+  $("nome").value = d.sugestao;
+  $("msgSalvar").textContent = ""; $("mostrar").hidden = true;
+  $("entrada").hidden = true; $("editor").hidden = false; $("barraSalvar").hidden = false; $("trocar").hidden = false;
+  ajustarZoom();
+  await carregarBase();
+}
+$("trocar").onclick = () => $("seletor").click();
+temTrabalhoPendente = () => !!atual && !salvoDesdeMudanca;
+
+// ---------- imagem processada + pincel ----------
+let pedido = 0;
+async function carregarBase() {
+  if (!atual) return;
+  const meu = ++pedido;
+  $("carregando").hidden = false;
+  const q = new URLSearchParams(Object.fromEntries(Object.entries(opc).map(([k, v]) => [k, v === true ? 1 : v === false ? 0 : v])));
+  const img = new Image();
+  img.src = `/editor/imagem/${atual.id}?${q}`;
+  try { await img.decode(); } catch (e) { if (meu === pedido) $("carregando").hidden = true; return; }
+  if (meu !== pedido) return;   // chegou uma resposta mais nova
+  base = img;
+  $("carregando").hidden = true;
+  redesenhar();
+}
+function redesenhar() {
+  ctx.globalCompositeOperation = "source-over";
+  ctx.clearRect(0, 0, tela.width, tela.height);
+  if (base) ctx.drawImage(base, 0, 0);
+  tracos.forEach(t => t.pontos.forEach((p, i) => pintar(t, t.pontos[i - 1] || p, p)));
+  $("desfazer").disabled = $("limparPincel").disabled = !tracos.length;
+}
+function caminho(c, r, a, b) {
+  c.lineWidth = r * 2; c.lineCap = "round"; c.lineJoin = "round";
+  c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0] + (a[0] === b[0] && a[1] === b[1] ? 0.01 : 0), b[1]); c.stroke();
+}
+function pintar(t, a, b) {   // aplica um trecho do traço na tela
+  // os dois modos começam limpando a área do traço
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.strokeStyle = "#000";
+  caminho(ctx, t.r, a, b);
+  ctx.globalCompositeOperation = "source-over";
+  if (t.modo !== "restaurar" || !base) return;
+  // restaurar: cola de volta, só na área do traço, a imagem processada
+  // (só no retângulo do trecho, para não pesar em imagem grande)
+  const x = Math.max(0, Math.floor(Math.min(a[0], b[0]) - t.r - 2)), y = Math.max(0, Math.floor(Math.min(a[1], b[1]) - t.r - 2));
+  const w = Math.min(aux.width, Math.ceil(Math.max(a[0], b[0]) + t.r + 2)) - x;
+  const h = Math.min(aux.height, Math.ceil(Math.max(a[1], b[1]) + t.r + 2)) - y;
+  if (w <= 0 || h <= 0) return;
+  auxCtx.globalCompositeOperation = "source-over";
+  auxCtx.clearRect(x, y, w, h);
+  auxCtx.strokeStyle = "#000";
+  caminho(auxCtx, t.r, a, b);
+  auxCtx.globalCompositeOperation = "source-in";
+  auxCtx.drawImage(base, x, y, w, h, x, y, w, h);
+  ctx.drawImage(aux, x, y, w, h, x, y, w, h);
+}
+
+// ---------- ponteiro ----------
+const palco = $("palco"), cursor = $("cursorPincel");
+const escala = () => tela.width / tela.getBoundingClientRect().width;   // pixels da imagem por pixel da tela
+function ponto(e) {
+  const q = tela.getBoundingClientRect(), s = escala();
+  return [(e.clientX - q.left) * s, (e.clientY - q.top) * s];
+}
+let tracoAtual = null, arrasto = null;
+tela.addEventListener("pointerdown", e => {
+  if (!base || e.button !== 0) return;
+  tela.setPointerCapture(e.pointerId);
+  if (modo === "mao") {
+    arrasto = { x: e.clientX, y: e.clientY, l: palco.scrollLeft, t: palco.scrollTop };
+    palco.classList.add("arrastando");
+    return;
+  }
+  const p = ponto(e);
+  tracoAtual = { modo, r: +$("tamanho").value / 2 * escala(), pontos: [p] };
+  tracos.push(tracoAtual);
+  pintar(tracoAtual, p, p);
+  mudou();
+});
+tela.addEventListener("pointermove", e => {
+  mostrarCursor(e);
+  if (arrasto) {
+    palco.scrollLeft = arrasto.l - (e.clientX - arrasto.x);
+    palco.scrollTop = arrasto.t - (e.clientY - arrasto.y);
+    return;
+  }
+  if (!tracoAtual) return;
+  const p = ponto(e), ant = tracoAtual.pontos[tracoAtual.pontos.length - 1];
+  tracoAtual.pontos.push(p);
+  pintar(tracoAtual, ant, p);
+});
+const soltar = () => {
+  tracoAtual = null; arrasto = null; palco.classList.remove("arrastando");
+  $("desfazer").disabled = $("limparPincel").disabled = !tracos.length;
+};
+tela.addEventListener("pointerup", soltar);
+tela.addEventListener("pointercancel", soltar);
+tela.addEventListener("pointerleave", () => { cursor.hidden = true; });
+function mostrarCursor(e) {
+  if (modo === "mao") { cursor.hidden = true; return; }
+  const d = +$("tamanho").value;
+  Object.assign(cursor.style, { width: d + "px", height: d + "px", left: e.clientX + "px", top: e.clientY + "px" });
+  cursor.hidden = false;
+}
+
+function escolherModo(m) {
+  modo = m;
+  document.querySelectorAll("[data-modo]").forEach(b => b.setAttribute("aria-pressed", b.dataset.modo === m));
+  palco.classList.toggle("pincel", m !== "mao");
+  palco.classList.toggle("mao", m === "mao");
+  if (m === "mao") cursor.hidden = true;
+}
+document.querySelectorAll("[data-modo]").forEach(b => b.onclick = () => escolherModo(b.dataset.modo));
+$("tamanho").addEventListener("input", () => { $("vTamanho").textContent = $("tamanho").value; });
+function desfazer() { if (tracos.length) { tracos.pop(); redesenhar(); mudou(); } }
+$("desfazer").onclick = desfazer;
+$("limparPincel").onclick = () => { tracos = []; redesenhar(); mudou(); };
+
+document.addEventListener("keydown", e => {
+  if (!atual || e.target.matches("input, select, textarea")) return;
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") { e.preventDefault(); desfazer(); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = $("tamanho");
+  if (e.key === "[") t.value = Math.max(+t.min, +t.value - 4);
+  else if (e.key === "]") t.value = Math.min(+t.max, +t.value + 4);
+  else if (e.key === "e" || e.key === "E") escolherModo("apagar");
+  else if (e.key === "r" || e.key === "R") escolherModo("restaurar");
+  else if (e.key === "h" || e.key === "H") escolherModo("mao");
+  else if (e.key === "+" || e.key === "=") mudarZoom(1.25);
+  else if (e.key === "-") mudarZoom(1 / 1.25);
+  else if (e.key === "0") ajustarZoom();
+  else return;
+  $("vTamanho").textContent = t.value;
+});
+
+// ---------- zoom e fundo da prévia ----------
+function caber() {
+  const w = palco.clientWidth - 32, h = palco.clientHeight - 32;
+  return Math.min(w / tela.width, h / tela.height, 1);
+}
+function aplicarZoom() {
+  if (!atual) return;
+  tela.style.width = Math.max(40, Math.round(tela.width * caber() * zoom)) + "px";
+  $("vZoom").textContent = Math.round(caber() * zoom * 100) + "%";
+}
+function mudarZoom(f) { zoom = Math.min(16, Math.max(0.25, zoom * f)); aplicarZoom(); }
+function ajustarZoom() { zoom = 1; aplicarZoom(); }
+$("zoomMais").onclick = () => mudarZoom(1.25);
+$("zoomMenos").onclick = () => mudarZoom(1 / 1.25);
+$("zoomAjustar").onclick = ajustarZoom;
+window.addEventListener("resize", aplicarZoom);
+document.querySelectorAll("[data-fundo]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-fundo]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  palco.classList.remove("xadrez", "branco", "escuro");
+  palco.classList.add(b.dataset.fundo);
+});
+
+// ---------- opções (fundo e melhorar) ----------
+const DESLIZANTES = { limiar: "vLimiar", suavidade: "vSuavidade", brilho: "vBrilho", contraste: "vContraste", saturacao: "vSaturacao" };
+const MARCAS = ["fundo", "pontinhos", "nitidez"];
+function mostrarOpcoes() {
+  Object.entries(DESLIZANTES).forEach(([k, saida]) => { $(k).value = opc[k]; $(saida).textContent = opc[k]; });
+  MARCAS.forEach(k => { $(k).checked = opc[k]; });
+  $("tinta").value = opc.tinta;
+  $("cartaoFundo").classList.toggle("desligado", !opc.fundo);
+}
+let timerOpcoes;
+function aoMudarOpcao() {
+  Object.keys(DESLIZANTES).forEach(k => { opc[k] = +$(k).value; });
+  MARCAS.forEach(k => { opc[k] = $(k).checked; });
+  opc.tinta = $("tinta").value;
+  mostrarOpcoes();
+  mudou();
+  clearTimeout(timerOpcoes);
+  timerOpcoes = setTimeout(carregarBase, 250);   // espera parar de arrastar
+}
+Object.keys(DESLIZANTES).forEach(k => $(k).addEventListener("input", aoMudarOpcao));
+[...MARCAS, "tinta"].forEach(k => $(k).addEventListener("change", aoMudarOpcao));
+$("restaurarAjustes").onclick = () => {
+  Object.assign(opc, { brilho: 0, contraste: 0, saturacao: 0, nitidez: false });
+  mostrarOpcoes(); mudou(); carregarBase();
+};
+mostrarOpcoes();
+
+// ---------- salvar ----------
+function mudou() { salvoDesdeMudanca = false; }
+$("salvar").onclick = async () => {
+  const nome = $("nome").value.trim(), msg = $("msgSalvar");
+  if (!nome) { msg.textContent = "Dê um nome para o arquivo."; msg.className = "msg erro"; $("nome").focus(); return; }
+  $("salvar").disabled = true;
+  msg.textContent = "Salvando…"; msg.className = "msg";
+  const blob = await new Promise(ok => tela.toBlob(ok, "image/png"));
+  const fd = new FormData();
+  fd.append("imagem", blob, "imagem.png");
+  fd.append("nome", nome);
+  fd.append("recortar", $("recortar").checked ? "1" : "0");
+  const r = await fetch("/editor/salvar", { method: "POST", body: fd });
+  const d = await r.json();
+  $("salvar").disabled = false;
+  if (!r.ok) { msg.textContent = d.erro; msg.className = "msg erro"; return; }
+  caminhoSalvo = d.caminho; salvoDesdeMudanca = true;
+  msg.textContent = `Salvo em Downloads/${d.arquivo} (${d.largura} × ${d.altura} px)`;
+  msg.className = "msg ok";
+  $("mostrar").hidden = false;
+};
+$("mostrar").onclick = async () => {
+  const r = await fetch("/editor/mostrar", { method: "POST", headers: { "Content-Type": "application/json" },
+                                             body: JSON.stringify({ caminho: caminhoSalvo }) });
+  if (!r.ok) { const e = await r.json().catch(() => ({})); alert(e.erro || "Não consegui mostrar o arquivo."); }
+};
+</script>
+{% endblock %}
