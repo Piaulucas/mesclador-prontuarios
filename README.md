@@ -1,6 +1,6 @@
 # Área de trabalho
 
-Área de trabalho local com Início, Auditoria e menu Ferramentas. Em Mesclar prontuário, é possível montar, um a um, os prontuários que acompanham o faturamento de remoções em UTI móvel: junta as folhas escaneadas (PDF/JPEG/PNG) na ordem certa, busca o nome do paciente na planilha de faturamento pelo Nº da remoção e salva o PDF com o nome e na pasta corretos. A barra superior dá acesso a **Início**, **Auditoria** e **Ferramentas** (Mesclar prontuário e Converter em JPG).
+Área de trabalho local com Início, Auditoria e menu Ferramentas. Em Mesclar prontuário, é possível montar, um a um, os prontuários que acompanham o faturamento de remoções em UTI móvel: junta as folhas escaneadas (PDF/JPEG/PNG) na ordem certa, busca o nome do paciente na planilha de faturamento pelo Nº da remoção e salva o PDF com o nome e na pasta corretos. A barra superior dá acesso a **Início**, **Auditoria** e **Ferramentas** (Mesclar prontuário, Converter em JPG e Editor de imagem).
 
 ![Tela de mesclar prontuário](docs/tela.png)
 _Dados fictícios._
@@ -47,6 +47,16 @@ Quando a folha escaneada está escura ou difícil de ler, a tela **Converter em 
 - Ampliar a página com 🔍 (com os mesmos ajustes ao lado da prévia grande), girar e remover
 - O nome da pasta de saída só é pedido quando já há páginas, na barra de exportação do rodapé
 - Exporta para `Downloads/<nome>/<nome> - 01.jpg…` em 200 DPI, sem sobrescrever (se a pasta já existir, cria `<nome> (2)`), com o botão **Mostrar no Finder**
+
+## Editor de imagem
+
+Ferramenta avulsa para tirar o fundo branco de um **carimbo** ou **assinatura** (foto ou escaneado) e salvar um PNG transparente. Não abre nem grava prontuários.
+
+- Aceita JPG, PNG, TIFF, HEIC ou PDF (usa a 1ª página); imagens grandes são reduzidas a 2400 px no lado maior
+- **Remover fundo branco**: o papel some mesmo com sombra de foto; **Sensibilidade** controla o quanto de claro sai e **Suavidade das bordas** evita serrilhado. **Limpar pontinhos soltos** tira sujeira e **Cor da tinta** deixa o traço todo azul ou preto
+- **Melhorar**: brilho, contraste, cor (saturação) e nitidez
+- **Pincel**: **Borracha** apaga onde passar, **Restaurar** traz de volta e **Mover** arrasta quando há zoom; tamanho ajustável (teclas `[` e `]`), **Desfazer** (⌘Z). A prévia pode ser vista sobre xadrez, branco ou fundo escuro
+- **Salvar PNG** grava em `Downloads/<nome>.png` sem sobrescrever (cria `<nome> (2).png`), com opção de recortar as sobras transparentes, e **Mostrar no Finder**
 
 ## Auditoria
 

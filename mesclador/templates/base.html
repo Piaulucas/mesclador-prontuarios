@@ -357,10 +357,11 @@
     <a href="/horas/" class="{{ 'ativa' if pagina == 'horas' }}"{% if pagina == 'horas' %} aria-current="page"{% endif %}>Horas</a>
     <a href="/pendencias/" class="{{ 'ativa' if pagina == 'pendencias' }}"{% if pagina == 'pendencias' %} aria-current="page"{% endif %}>Pendências</a>
     <details class="menu-ferramentas">
-      <summary class="{{ 'ativa' if pagina in ('mesclar', 'converter') }}">Ferramentas</summary>
+      <summary class="{{ 'ativa' if pagina in ('mesclar', 'converter', 'editor') }}">Ferramentas</summary>
       <div class="menu-opcoes">
         <a href="/mesclar"{% if pagina == 'mesclar' %} aria-current="page"{% endif %}>Mesclar prontuário</a>
         <a href="/converter"{% if pagina == 'converter' %} aria-current="page"{% endif %}>Converter em JPG</a>
+        <a href="/editor"{% if pagina == 'editor' %} aria-current="page"{% endif %}>Editor de imagem</a>
       </div>
     </details>
   </div>
