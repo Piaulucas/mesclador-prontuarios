@@ -94,18 +94,16 @@ anterior, o app faz antes uma cópia `trabalho.db.v1-AAAAMMDD-HHMMSS.bak` na mes
 tudo numa transação. Glosas antigas ficam com “valor não informado” até serem completadas.
 Não registre nomes de pacientes.
 
-## Tarefas
+## Calculadora de horas
 
-O painel de tarefas fica no canto de todas as telas. Dá para arrastá-lo pelo título e minimizá-lo numa pílula com o relógio; a posição e o estado ficam lembrados. Ele mostra:
+O botão “⏱ Calcular horas” fica no canto de todas as telas e abre um balão com início e fim:
 
-- o contador de horas, com ■ Parar;
-- a criação rápida: Enter salva, e a empresa do contador já vem escolhida (pode ficar “Sem empresa”);
-- o filtro (empresa do contador, todas ou com prazo) e as tarefas abertas;
-- os prazos de recurso vencidos e vencendo, só para leitura.
+- **só os horários**: dá a diferença curta; se o fim for menor que o início, considera que passou da meia-noite (22:00 → 06:00 = 8h 00min);
+- **com as datas**: a diferença passa de 24h e atravessa vários dias (28/11 22:15 → 30/11 06:45 = 32h 30min, ou 1 dia 8h 30min). Com só uma data, ela vale para as duas pontas.
 
-O ▶ numa tarefa conta o tempo dela: a sessão de horas guarda a tarefa, e o tempo aparece somado no painel. Concluir a tarefa que está sendo contada encerra a sessão; se ela tinha interrompido outra atividade, o contador volta para essa atividade.
+O resultado aparece em horas e minutos, em HH:MM (com “Copiar HH:MM”) e em horas decimais. Os campos e o balão aberto ficam lembrados ao trocar de tela; Esc fecha. O cálculo é feito em `mesclador/calculadora.py` (`POST /calculadora/`).
 
-No Chrome, “↗ Por cima” abre diretamente as tarefas numa janela Picture-in-Picture, visível sobre o Preview, a planilha e o Drive. Ela fecha se a aba que a abriu for fechada ou navegar; para mantê-la enquanto troca de telas no app, abra `/tarefas/janela` e clique em “Manter por cima” ali. Sem essa API, por exemplo no Safari, “↗ Por cima” abre uma janela pequena comum. As abas se atualizam entre si por `BroadcastChannel`. Enquanto o contador roda, o tempo também aparece no título da aba do Chrome.
+O antigo painel de Tarefas saiu da tela. As tarefas já gravadas continuam no banco, e o contador de horas segue na aba **Horas**.
 
 ## Decisões de projeto
 

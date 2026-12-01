@@ -1,0 +1,30 @@
+<button id="calcPilula" class="calc-pilula" type="button" aria-controls="calcBalao" aria-expanded="false"
+        title="Calcular a diferença entre dois horários">⏱ Calcular horas</button>
+<section id="calcBalao" class="calc-balao" aria-label="Calculadora de horas" hidden>
+  <div class="calc-cab">
+    <h2>Calculadora de horas</h2>
+    <button type="button" id="calcFechar" aria-label="Fechar a calculadora" title="Fechar (Esc)">×</button>
+  </div>
+  <form id="calcForm" class="calc-form" autocomplete="off">
+    <span class="calc-rotulo">Início</span>
+    <label class="calc-sr" for="calcInicioHora">Horário de início</label>
+    <input id="calcInicioHora" type="time" required>
+    <label class="calc-sr" for="calcInicioData">Data de início (opcional)</label>
+    <input id="calcInicioData" type="date" title="Data de início (opcional)">
+    <span class="calc-rotulo">Fim</span>
+    <label class="calc-sr" for="calcFimHora">Horário de fim</label>
+    <input id="calcFimHora" type="time" required>
+    <label class="calc-sr" for="calcFimData">Data de fim (opcional)</label>
+    <input id="calcFimData" type="date" title="Data de fim (opcional)">
+  </form>
+  <p class="calc-dica">Só os horários: diferença curta (se o fim for menor, passou da meia-noite).
+    Com as datas: mais de 24h e vários dias.</p>
+  <div id="calcResultado" class="calc-resultado vazio" role="status" aria-live="polite">
+    <strong id="calcTotal">—</strong>
+    <span id="calcDetalhe">Preencha início e fim.</span>
+  </div>
+  <div class="calc-acoes">
+    <button type="button" id="calcCopiar" disabled title="Copiar o total em HH:MM">Copiar HH:MM</button>
+    <button type="button" id="calcLimpar">Limpar</button>
+  </div>
+</section>
