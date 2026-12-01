@@ -271,11 +271,14 @@ def test_tela_editor_abre_e_aparece_no_menu(cliente):
     for id_ in ("corBorracha", "contaGotas", "tamanhoLimpar", "paginas", "pagAnterior", "pagProxima"):
         assert f'id="{id_}"' in html, id_
     # lateral em caixas que abrem e fecham; só Ferramentas começa aberta
-    for caixa in ("ferramentas", "limpar", "girar", "melhorar", "filtros", "historico"):
+    # layout tipo Pré-visualização: ferramentas na barra de cima, ajustes num painel que abre e fecha,
+    # miniaturas das páginas à esquerda e "Salvar…" num painel pequeno
+    for id_ in ("verMiniaturas", "miniaturas", "verAjustes", "painelAjustes", "abrirSalvar", "barraSalvar"):
+        assert f'id="{id_}"' in html, id_
+    for caixa in ("limpar", "girar", "melhorar", "filtros", "historico"):
         assert f'data-caixa="{caixa}"' in html, caixa
-    assert '<details class="ficha-cartao caixa" data-caixa="ferramentas" open>' in html
-    assert html.count("<details class=\"ficha-cartao caixa\"") == 6 and html.count("caixa\" data-caixa=\"ferramentas\" open>") == 1
-    assert html.count("\" open>") == 1
+    assert html.count('<details class="ficha-cartao caixa"') == 5
+    assert html.count('" open>') == 1 and 'data-caixa="limpar" open>' in html
     assert ".zip" in html
     for f in editor.FILTROS:
         assert f'data-filtro="{f}"' in html, f

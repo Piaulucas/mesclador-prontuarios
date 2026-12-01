@@ -52,9 +52,9 @@ Quando a folha escaneada está escura ou difícil de ler, a tela **Converter em 
 
 Editor avulso para fotos e escaneados (por exemplo, tirar o fundo branco de um **carimbo** ou **assinatura**, ou cobrir uma anotação feita por engano numa folha). O original nunca muda: cada edição entra no **Histórico** e pode ser desfeita (⌘Z) e refeita (⇧⌘Z).
 
-- **Abrir:** arraste ou escolha JPG, PNG, TIFF, HEIC, PDF ou .zip, ou cole uma imagem com ⌘V. PDF e .zip abrem todas as páginas, uma embaixo da outra; clique numa página para editá-la (cada uma tem o próprio histórico; ‹ › ou PageUp/PageDown trocam). Imagens grandes são reduzidas a 2400 px no lado maior
+- **Abrir:** arraste ou escolha JPG, PNG, TIFF, HEIC, PDF ou .zip, ou cole uma imagem com ⌘V. PDF e .zip abrem todas as páginas, com as miniaturas à esquerda; clique numa miniatura para editar a página (cada uma tem o próprio histórico; ‹ › ou PageUp/PageDown trocam). Imagens grandes são reduzidas a 2400 px no lado maior
 - **Vista:** rolar sobre a imagem dá zoom no ponto do mouse; **Ctrl + clique e arrastar** move a vista
-- **Lateral em caixas** que abrem e fecham (Ferramentas, Limpar imagem, Girar e endireitar, Melhorar, Filtros, Histórico); o app lembra quais ficaram abertas
+- **Layout tipo Pré-visualização:** com o arquivo aberto, o editor ocupa a tela. As ferramentas ficam na barra de cima e as opções da ferramenta logo abaixo; as miniaturas das páginas ficam à esquerda (▤ esconde); **Ajustes** abre à direita as caixas Limpar imagem, Girar e endireitar, Melhorar, Filtros e Histórico; **Salvar…** (⌘S) abre um painel pequeno com nome e formato. O app lembra o que ficou aberto
 - **Seleção (S):** arraste um retângulo; **Delete** apaga (fica transparente), **⌘C** copia, **⌘X** recorta, **⌘V** cola e **⌘A** seleciona tudo. A colagem chega solta: arraste para posicionar, ajuste o tamanho e fixe com **Enter** (Esc cancela). O ⌘V também cola imagens copiadas de outros apps
 - **Borracha (E):** cobre com a cor escolhida (branco por padrão); **Pegar** copia a cor de um ponto da imagem, por exemplo o papel ao lado da anotação
 - **Pincel (P)** e, na caixa **Limpar imagem**, **Borracha transparente** e **Restaurar (R)**, que traz de volta o que foi apagado, coberto ou tirado com o fundo. O tamanho muda pela barra, com um círculo de prévia na imagem

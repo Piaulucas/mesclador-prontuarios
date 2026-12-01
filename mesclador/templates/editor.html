@@ -4,108 +4,129 @@
 {% block estilos %}
 {% include "_ferramentas.css" %}
   .editor-entrada .soltar { min-height: 300px; }
-  .editor-entrada[hidden], .editor[hidden] { display: none; }
-  .editor { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
-  .palco-moldura { position: relative; min-width: 0; background: var(--painel); border: 1px solid var(--borda);
-    border-radius: var(--raio); box-shadow: var(--sombra); overflow: hidden; }
-  .palco-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 12px;
-    border-bottom: 1px solid var(--borda); font-size: 13px; }
-  .palco-barra .grupo { display: flex; align-items: center; gap: 4px; }
-  .palco-barra button { min-height: 32px; padding: 4px 10px; border-radius: 10px; font-size: 13px; }
-  .palco-barra button[aria-pressed="true"] { background: var(--acento); color: var(--acento-txt); border-color: var(--acento); }
-  .palco-barra .rotulo { color: var(--suave); font-weight: 650; }
-  .palco-barra output { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
-  .palco { position: relative; height: calc(100vh - 400px); min-height: 380px; overflow: auto;
-    display: grid; place-items: center; touch-action: none; }
-  .paginas { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 16px; }
-  .pagina { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-  .pagina-rotulo { padding: 2px 10px; border-radius: 999px; background: var(--painel); border: 1px solid var(--borda);
-    color: var(--suave); font-size: 12px; line-height: 1.6; }
-  .pagina.ativa .pagina-rotulo { background: var(--acento); color: var(--acento-txt); border-color: var(--acento); }
-  .pagina-rotulo[hidden] { display: none; }
-  .pagina .miniatura { display: block; cursor: pointer; outline: 1px solid var(--borda); }
-  .pagina .miniatura:hover { outline: 2px solid var(--acento); }
+  .editor-entrada[hidden], .editor[hidden], [hidden] { display: none !important; }
+
+  /* com a imagem aberta, o editor ocupa a tela toda abaixo da barra do app (como o Pré-visualização) */
+  main.ferramenta.editando { max-width: none; padding: 0; }
+  .editando .ferramenta-cabecalho, .editando .editor-entrada { display: none; }
+  .editor { display: flex; flex-direction: column; height: calc(100vh - var(--topo)); background: var(--painel); }
+
+  .barra-editor { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 7px 12px;
+    border-bottom: 1px solid var(--borda); background: var(--painel); font-size: 13px; }
+  .barra-editor .grupo { display: flex; align-items: center; gap: 2px; }
+  .barra-editor .separador { width: 1px; height: 22px; background: var(--borda); }
+  .barra-editor .empurra { margin-left: auto; }
+  .barra-editor button { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 9px;
+    border-radius: 8px; border-color: transparent; background: transparent; font-size: 13px; color: var(--texto); }
+  .barra-editor button:hover:not(:disabled) { background: var(--painel-suave); border-color: var(--borda); }
+  .barra-editor button:disabled { opacity: .4; }
+  .barra-editor button[aria-pressed="true"] { background: var(--acento-leve); border-color: var(--acento); color: var(--texto); }
+  .barra-editor button.principal { background: var(--acento); color: var(--acento-txt); border-color: var(--acento); padding: 4px 14px; }
+  .barra-editor output { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; color: var(--suave); }
+  .ferramentas-barra { padding: 2px; border: 1px solid var(--borda); border-radius: 10px; background: var(--painel-suave); }
+  @media (max-width: 1100px) { .ferramentas-barra button span { display: none; } }
+
+  .barra-opcoes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; min-height: 44px; padding: 5px 14px;
+    border-bottom: 1px solid var(--borda); background: var(--painel-suave); font-size: 13px; }
+  .barra-opcoes > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+  .barra-opcoes label { display: flex; flex-direction: row; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 600; color: var(--suave); }
+  .barra-opcoes .ajuste { display: flex; align-items: center; gap: 6px; }
+  .barra-opcoes input[type=range] { width: 140px; }
+  .barra-opcoes input[type=color] { width: 42px; min-height: 28px; padding: 1px; }
+  .barra-opcoes textarea { width: 260px; min-height: 32px; padding: 4px 8px; font: inherit; border-radius: 8px; resize: vertical; }
+  .barra-opcoes button { min-height: 30px; padding: 3px 10px; font-size: 12px; border-radius: 8px; }
+  .barra-opcoes .botoes-grade, .barra-opcoes .ampliada-botoes, .linha-cor { display: flex; gap: 6px; align-items: center; }
+  .barra-opcoes .atalhos { margin: 0; color: var(--suave); font-size: 12px; }
+  #contaGotas[aria-pressed="true"] { background: var(--acento); color: var(--acento-txt); border-color: var(--acento); }
+
+  .area { flex: 1; min-height: 0; display: flex; }
+  .miniaturas { flex: none; width: 150px; overflow-y: auto; padding: 12px 14px; border-right: 1px solid var(--borda);
+    background: var(--painel-suave); display: flex; flex-direction: column; gap: 14px; }
+  .miniatura-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0;
+    background: none; min-height: 0; cursor: pointer; color: var(--suave); font-size: 12px; }
+  .miniatura-item img { display: block; max-width: 100%; max-height: 160px; border-radius: 3px;
+    outline: 1px solid var(--borda); background: #fff; }
+  .miniatura-item.ativa img { outline: 3px solid var(--acento); }
+  .miniatura-item.ativa span { color: var(--texto); font-weight: 700; }
+
+  .palco-moldura { position: relative; flex: 1; min-width: 0; display: flex; }
+  .palco { position: relative; flex: 1; overflow: auto; display: grid; place-items: center; touch-action: none; }
+  .palco.cinza { background: #8e8e93; }
   .palco.xadrez { background-color: #fff;
     background-image: conic-gradient(#e6e6e6 25%, #fff 0 50%, #e6e6e6 0 75%, #fff 0);
     background-size: 20px 20px; }
   .palco.branco { background: #fff; }
   .palco.escuro { background: #2b2b2b; }
-  .quadro { position: relative; line-height: 0; }
+  .paginas { padding: 20px; }
+  .quadro { position: relative; line-height: 0; box-shadow: 0 2px 14px rgba(0, 0, 0, .25); }
   .quadro canvas { display: block; }
   #sobre { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .palco.pincel #tela { cursor: none; }
   .palco.mira #tela { cursor: crosshair; }
   .palco.texto #tela { cursor: text; }
-  .palco.mao, .palco.mao #tela, .palco.mao .miniatura { cursor: grab; }
-  .palco.arrastando, .palco.arrastando #tela, .palco.arrastando .miniatura { cursor: grabbing; }
+  .palco.mao, .palco.mao #tela { cursor: grab; }
+  .palco.arrastando, .palco.arrastando #tela { cursor: grabbing; }
   .palco.pegar-cor #tela { cursor: copy; }
   .pincel-cursor { position: fixed; z-index: 5; pointer-events: none; border-radius: 50%;
     border: 1.5px solid #000; box-shadow: 0 0 0 1.5px #fff; transform: translate(-50%, -50%); }
-  .pincel-cursor[hidden] { display: none; }
   .pincel-cursor.previa { border-width: 2px; background: rgba(10, 108, 255, .12); }
-  .carregando { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); z-index: 2;
+  .carregando { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 2;
     padding: 4px 12px; border-radius: 999px; background: var(--painel); border: 1px solid var(--borda);
     color: var(--suave); font-size: 12px; }
-  .carregando[hidden] { display: none; }
+  .fundo-previa { position: absolute; left: 12px; bottom: 12px; z-index: 2; display: flex; gap: 2px; padding: 3px;
+    border-radius: 999px; background: var(--painel); border: 1px solid var(--borda); box-shadow: var(--sombra); }
+  .fundo-previa button { min-height: 26px; padding: 2px 10px; border-radius: 999px; border: 0; background: none; font-size: 12px; }
+  .fundo-previa button[aria-pressed="true"] { background: var(--acento); color: var(--acento-txt); }
 
-  .controles { display: flex; flex-direction: column; gap: 12px; }
-  .controles .caixa { display: block; padding: 0; }
+  .controles { flex: none; width: 300px; overflow-y: auto; border-left: 1px solid var(--borda); background: var(--painel); }
+  .controles .caixa { display: block; margin: 0; padding: 0; border: 0; border-bottom: 1px solid var(--borda);
+    border-radius: 0; box-shadow: none; background: transparent; }
   .caixa > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px;
     padding: 12px 16px; cursor: pointer; list-style: none; user-select: none; }
   .caixa > summary::-webkit-details-marker { display: none; }
   .caixa > summary::after { content: "›"; font-size: 20px; line-height: 1; color: var(--suave); transition: transform .15s; }
   .caixa[open] > summary::after { transform: rotate(90deg); }
   .caixa-corpo { display: flex; flex-direction: column; gap: 10px; padding: 0 16px 14px; }
-  .controles h2 { margin: 0; font-size: 15px; }
+  .controles h2 { margin: 0; font-size: 14px; }
   .controles h3 { margin: 4px 0 0; font-size: 13px; color: var(--suave); }
   .controles label { display: flex; flex-direction: column; gap: 2px; color: var(--texto); }
   .controles label.check { flex-direction: row; }
-  .controles select, .controles textarea { min-height: 36px; }
-  .controles textarea { resize: vertical; font: inherit; padding: 8px 10px; border-radius: var(--raio-campo); }
-  .controles input[type=color] { width: 100%; min-height: 34px; padding: 2px; }
+  .controles select { min-height: 36px; }
   .controles .ampliada-botoes button { min-height: 32px; padding: 4px 12px; font-size: 12px; }
-  .botoes-ferramenta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .botoes-ferramenta button, .botoes-grade button { min-height: 40px; padding: 4px 4px; border-radius: 12px; font-size: 12px; }
-  .linha-cor { display: flex; align-items: end; gap: 6px; }
-  .linha-cor label { flex: 1; }
-  .linha-cor label[hidden], .linha-cor[hidden] { display: none; }
-  #contaGotas { min-height: 34px; padding: 4px 10px; border-radius: 10px; display: flex; align-items: center; gap: 4px; font-size: 12px; }
-  #contaGotas[aria-pressed="true"], .botoes-grade button[aria-pressed="true"],
-  .botoes-ferramenta button[aria-pressed="true"] { background: var(--acento); color: var(--acento-txt); border-color: var(--acento); }
   .botoes-grade { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-  .opcoes-ferramenta { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; border-radius: 12px;
-    background: var(--acento-leve, var(--painel-suave)); }
-  .opcoes-ferramenta [hidden], .opcoes-ferramenta[hidden] { display: none; }
-  .pendente-acoes[hidden] { display: none; }
-  .historico { margin: 0; padding: 0 0 0 22px; max-height: 180px; overflow-y: auto; font-size: 13px; }
+  .controles .botoes-grade button { min-height: 38px; padding: 4px; border-radius: 10px; font-size: 12px; }
+  .controles .botoes-grade button[aria-pressed="true"] { background: var(--acento); color: var(--acento-txt); border-color: var(--acento); }
+  .historico { margin: 0; padding: 0 0 0 22px; max-height: 220px; overflow-y: auto; font-size: 13px; }
   .historico li { padding: 2px 0; }
   .historico li.desfeito { color: var(--suave); text-decoration: line-through; }
   .historico:empty::before { content: "Nenhuma edição ainda."; color: var(--suave); margin-left: -22px; }
   .atalhos { margin: 0; color: var(--suave); font-size: 12px; line-height: 1.5; }
   kbd { font: inherit; font-size: 11px; padding: 0 4px; border: 1px solid var(--borda); border-radius: 4px; }
 
-  .barra-fixa label.nome-arquivo { flex: 1 1 220px; min-width: 0; font-size: 12px; font-weight: 650; color: var(--suave); }
-  .barra-fixa label.nome-arquivo input { font-size: 14px; }
-  .barra-fixa select { min-height: 40px; border-radius: 12px; }
-  .barra-fixa .check { font-size: 13px; }
-  #mostrar[hidden] { display: none; }
-  #msgSalvar { flex: 1 1 100%; }
+  /* "Salvar…": painel pequeno que abre embaixo do botão, como o Exportar do Pré-visualização */
+  .salvar-painel { position: fixed; top: calc(var(--topo) + 52px); right: 12px; z-index: 20; width: 360px;
+    display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--painel);
+    border: 1px solid var(--borda); border-radius: 14px; box-shadow: 0 10px 36px rgba(0, 0, 0, .22); font-size: 13px; }
+  .salvar-painel label.nome-arquivo { display: flex; flex-direction: column; gap: 4px; font-weight: 650; color: var(--suave); }
+  .salvar-painel input, .salvar-painel select { min-height: 38px; border-radius: 10px; }
+  .salvar-painel .check { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+  .salvar-painel .acoes { display: flex; justify-content: flex-end; gap: 8px; }
+  .salvar-painel .principal { width: auto; padding: 8px 20px; border-radius: 999px; }
   #msgSalvar:empty { display: none; }
 
   @media (max-width: 900px) {
-    .editor { grid-template-columns: minmax(0, 1fr); }
-    .palco { height: 60vh; }
+    .controles { position: absolute; right: 0; top: 0; bottom: 0; z-index: 3; box-shadow: var(--sombra); }
+    .miniaturas { width: 110px; }
   }
 {% endblock %}
 
 {% block conteudo %}
-<main class="ferramenta">
+<main class="ferramenta" id="principal">
   <div class="ferramenta-cabecalho">
     <div>
       <h1>Editor de imagem</h1>
       <p>Recorte, gire, melhore, tire o fundo branco, apague, desenhe e escreva. O original não muda. Abre também PDF e .zip com várias páginas.</p>
     </div>
-    <button id="trocar" class="pilula" type="button" hidden>Trocar imagem</button>
   </div>
 
   <div class="editor-entrada" id="entrada">
@@ -119,55 +140,40 @@
   </div>
 
   <div class="editor" id="editor" hidden>
-    <section class="palco-moldura" aria-label="Imagem">
-      <div class="palco-barra">
-        <div class="grupo" role="group" aria-label="Histórico">
-          <button id="desfazer" type="button" title="Desfazer (⌘Z)" disabled>↶ Desfazer</button>
-          <button id="refazer" type="button" title="Refazer (⇧⌘Z)" disabled>↷ Refazer</button>
-        </div>
-        <div class="grupo" role="group" aria-label="Páginas" id="grupoPaginas" hidden>
-          <span class="rotulo">Página</span>
-          <button id="pagAnterior" type="button" title="Página anterior" aria-label="Página anterior">‹</button>
-          <output id="vPagina">1 de 1</output>
-          <button id="pagProxima" type="button" title="Próxima página" aria-label="Próxima página">›</button>
-        </div>
-        <div class="grupo" role="group" aria-label="Zoom">
-          <span class="rotulo">Zoom</span>
-          <button id="zoomMenos" type="button" title="Diminuir (−)" aria-label="Diminuir zoom">−</button>
-          <output id="vZoom">100%</output>
-          <button id="zoomMais" type="button" title="Aumentar (+)" aria-label="Aumentar zoom">+</button>
-          <button id="zoomAjustar" type="button" title="Caber na tela (0)">Caber</button>
-        </div>
-        <div class="grupo" role="group" aria-label="Fundo da prévia">
-          <span class="rotulo">Ver sobre</span>
-          <button type="button" data-fundo="xadrez" aria-pressed="true" title="Xadrez = transparente">Xadrez</button>
-          <button type="button" data-fundo="branco" aria-pressed="false">Branco</button>
-          <button type="button" data-fundo="escuro" aria-pressed="false" title="Mostra sobras de branco nas bordas">Escuro</button>
-        </div>
+    <div class="barra-editor" role="toolbar" aria-label="Editor">
+      <div class="grupo">
+        <button id="verMiniaturas" type="button" aria-pressed="true" title="Mostrar ou esconder as miniaturas das páginas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg></button>
+        <button id="desfazer" type="button" title="Desfazer (⌘Z)" aria-label="Desfazer" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+        <button id="refazer" type="button" title="Refazer (⇧⌘Z)" aria-label="Refazer" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
       </div>
-      <div class="carregando" id="carregando" hidden>Processando…</div>
-      <div class="palco xadrez mira" id="palco" title="Rolar dá zoom · Ctrl + arrastar move a vista">
-        <div class="paginas" id="paginas"></div>
+      <div class="grupo ferramentas-barra" role="group" aria-label="Ferramenta">
+        <button type="button" data-ferramenta="selecao" title="Seleção (S)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1" stroke-dasharray="3 3"/></svg><span>Seleção</span></button>
+        <button type="button" data-ferramenta="borracha" title="Borracha: cobre com a cor escolhida, branco por padrão (E)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l9.6-9.6a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L11 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg><span>Borracha</span></button>
+        <button type="button" data-ferramenta="pincel" title="Pincel (P)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.06 11.9 17.1 3.86a2.1 2.1 0 1 1 3 3l-8.05 8.04"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/></svg><span>Pincel</span></button>
+        <button type="button" data-ferramenta="texto" title="Texto (T)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg><span>Texto</span></button>
+        <button type="button" data-ferramenta="recortar" title="Recortar a imagem (C)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg><span>Recortar</span></button>
       </div>
-      <div class="quadro" id="quadro">
-        <canvas id="tela" aria-label="Imagem em edição"></canvas>
-        <canvas id="sobre" aria-hidden="true"></canvas>
+      <div class="grupo" role="group" aria-label="Zoom">
+        <button id="zoomMenos" type="button" title="Diminuir (−)" aria-label="Diminuir zoom">−</button>
+        <output id="vZoom">100%</output>
+        <button id="zoomMais" type="button" title="Aumentar (+)" aria-label="Aumentar zoom">+</button>
+        <button id="zoomAjustar" type="button" title="Caber na tela (0)">Caber</button>
+        <span class="separador"></span>
+        <button type="button" data-girar="-90" title="Girar à esquerda" aria-label="Girar à esquerda"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
       </div>
-    </section>
+      <div class="grupo" role="group" aria-label="Páginas" id="grupoPaginas" hidden>
+        <button id="pagAnterior" type="button" title="Página anterior (PageUp)" aria-label="Página anterior">‹</button>
+        <output id="vPagina">1 de 1</output>
+        <button id="pagProxima" type="button" title="Próxima página (PageDown)" aria-label="Próxima página">›</button>
+      </div>
+      <div class="grupo empurra">
+        <button id="trocar" type="button" title="Abrir outro arquivo">Abrir…</button>
+        <button id="verAjustes" type="button" aria-pressed="false" title="Limpar imagem, girar, melhorar, filtros e histórico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/></svg><span>Ajustes</span></button>
+        <button id="abrirSalvar" class="principal" type="button" title="Salvar (⌘S)">Salvar…</button>
+      </div>
+    </div>
 
-    <aside class="controles" aria-label="Ferramentas do editor">
-      <details class="ficha-cartao caixa" data-caixa="ferramentas" open>
-        <summary><h2>Ferramentas</h2></summary>
-        <div class="caixa-corpo">
-        <div class="botoes-ferramenta" role="group" aria-label="Ferramenta">
-          <button type="button" data-ferramenta="selecao" title="Seleção (S)">Seleção</button>
-          <button type="button" data-ferramenta="borracha" title="Borracha: cobre com a cor escolhida, branco por padrão (E)">Borracha</button>
-          <button type="button" data-ferramenta="pincel" title="Pincel (P)">Pincel</button>
-          <button type="button" data-ferramenta="texto" title="Texto (T)">Texto</button>
-          <button type="button" data-ferramenta="recortar" title="Recortar a imagem (C)">Recortar</button>
-        </div>
-
-        <div class="opcoes-ferramenta" id="opcoesFerramenta">
+    <div class="barra-opcoes" id="opcoesFerramenta">
           <div id="opSelecao" hidden>
             <div class="botoes-grade">
               <button id="selApagar" type="button" title="Delete">Apagar</button>
@@ -189,7 +195,7 @@
                 Pegar
               </button>
             </div>
-            <p class="atalhos" id="dicaBorracha">Para cobrir uma anotação com a cor do papel, use “Pegar” e clique no papel ao lado.</p>
+            <p class="atalhos" id="dicaBorracha">“Pegar” e um clique no papel copiam a cor dele.</p>
           </div>
           <div id="opTexto" hidden>
             <label>Texto <textarea id="texto" rows="2" placeholder="Clique na imagem e escreva"></textarea></label>
@@ -219,11 +225,24 @@
             </div>
             <p class="atalhos">Arraste a colagem para posicionar.</p>
           </div>
-        </div>
-        </div>
-      </details>
+    </div>
 
-      <details class="ficha-cartao caixa" data-caixa="limpar">
+    <div class="area">
+      <aside class="miniaturas" id="miniaturas" aria-label="Páginas" hidden></aside>
+      <section class="palco-moldura" aria-label="Imagem">
+        <div class="carregando" id="carregando" hidden>Processando…</div>
+        <div class="palco cinza mira" id="palco" title="Rolar dá zoom · Ctrl + arrastar move a vista">
+          <div class="paginas" id="paginas"></div>
+        </div>
+        <div class="fundo-previa" role="group" aria-label="Fundo da prévia">
+          <button type="button" data-fundo="cinza" aria-pressed="true">Cinza</button>
+          <button type="button" data-fundo="xadrez" aria-pressed="false" title="Xadrez = transparente">Xadrez</button>
+          <button type="button" data-fundo="branco" aria-pressed="false">Branco</button>
+          <button type="button" data-fundo="escuro" aria-pressed="false" title="Mostra sobras de branco nas bordas">Escuro</button>
+        </div>
+      </section>
+      <aside class="controles" id="painelAjustes" aria-label="Ajustes" hidden>
+      <details class="ficha-cartao caixa" data-caixa="limpar" open>
         <summary><h2>Limpar imagem</h2></summary>
         <div class="caixa-corpo">
         <p class="nota">Deixa transparente (para carimbos e assinaturas).</p>
@@ -317,20 +336,26 @@
         <ol class="historico" id="historico"></ol>
         </div>
       </details>
-    </aside>
+      </aside>
+    </div>
+  </div>
+  <div class="quadro" id="quadro">
+    <canvas id="tela" aria-label="Imagem em edição"></canvas>
+    <canvas id="sobre" aria-hidden="true"></canvas>
   </div>
 </main>
 
 <div class="pincel-cursor" id="cursorPincel" hidden></div>
-
-<div class="barra-fixa" id="barraSalvar" role="region" aria-label="Salvar a imagem" hidden>
+<div class="salvar-painel" id="barraSalvar" role="dialog" aria-label="Salvar" hidden>
   <label class="nome-arquivo">Nome do arquivo em Downloads
     <input id="nome" autocomplete="off" spellcheck="false" placeholder="ex.: carimbo editado">
   </label>
   <select id="formato" aria-label="Formato"></select>
   <label class="check"><input type="checkbox" id="recortarSobras" checked> Recortar sobras transparentes</label>
-  <button id="mostrar" class="pilula leve" type="button" hidden>Mostrar no Finder</button>
-  <button id="salvar" class="principal" type="button">Salvar</button>
+  <div class="acoes">
+    <button id="mostrar" class="pilula leve" type="button" hidden>Mostrar no Finder</button>
+    <button id="salvar" class="principal" type="button">Salvar</button>
+  </div>
   <div id="msgSalvar" class="msg" role="status"></div>
 </div>
 {% endblock %}
@@ -385,7 +410,8 @@ async function abrir(arquivo) {
   $("nome").value = d.sugestao;
   montarFormatos();
   $("msgSalvar").textContent = ""; $("mostrar").hidden = true;
-  $("entrada").hidden = true; $("editor").hidden = false; $("barraSalvar").hidden = false; $("trocar").hidden = false;
+  $("entrada").hidden = true; $("editor").hidden = false; $("barraSalvar").hidden = true;
+  $("principal").classList.add("editando");
   zerarMelhorar(); $("angulo").value = 0; $("vAngulo").textContent = "0";
   montarPaginas();
   escolherFerramenta(ferramenta);
@@ -394,24 +420,21 @@ async function abrir(arquivo) {
   carregarMiniaturas();
 }
 
-// ---------- páginas (zip ou PDF com várias) ----------
+// ---------- páginas (zip ou PDF com várias): miniaturas à esquerda, a página em edição no centro ----------
 function montarPaginas() {
-  const lista = $("paginas");
-  lista.innerHTML = paginas.map((p, i) => `<div class="pagina" data-i="${i}">
-      <div class="pagina-rotulo" ${paginas.length > 1 ? "" : "hidden"}>Página ${i + 1} de ${paginas.length} · ${esc(p.nome)}</div>
-      <div class="pagina-corpo"><img class="miniatura" alt="Página ${i + 1}" title="Clique para editar esta página"></div>
-    </div>`).join("");
-  lista.querySelectorAll(".pagina").forEach(caixa => {
-    caixa.querySelector(".miniatura").onclick = e => { if (!e.ctrlKey) ativarPagina(+caixa.dataset.i); };
-  });
-  $("grupoPaginas").hidden = paginas.length < 2;
+  $("miniaturas").innerHTML = paginas.map((p, i) => `<button type="button" class="miniatura-item" data-i="${i}" title="${esc(p.nome)}">
+      <img class="miniatura" alt="Página ${i + 1}"><span>${i + 1}</span></button>`).join("");
+  $("miniaturas").querySelectorAll(".miniatura-item").forEach(b => { b.onclick = () => ativarPagina(+b.dataset.i); });
+  const varias = paginas.length > 1;
+  $("grupoPaginas").hidden = $("verMiniaturas").hidden = !varias;
+  $("miniaturas").hidden = !varias || $("verMiniaturas").getAttribute("aria-pressed") !== "true";
+  $("paginas").appendChild($("quadro"));
   colocarQuadro();
 }
-function colocarQuadro() {   // a tela de edição fica no lugar da página ativa; as outras mostram a miniatura
-  document.querySelectorAll("#paginas .pagina").forEach((caixa, i) => {
-    caixa.classList.toggle("ativa", i === ativa);
-    caixa.querySelector(".miniatura").hidden = i === ativa;
-    if (i === ativa) caixa.querySelector(".pagina-corpo").appendChild($("quadro"));
+function colocarQuadro() {   // marca a página ativa nas miniaturas
+  document.querySelectorAll("#miniaturas .miniatura-item").forEach((b, i) => {
+    b.classList.toggle("ativa", i === ativa);
+    if (i === ativa) b.scrollIntoView({ block: "nearest" });
   });
   $("vPagina").textContent = `${ativa + 1} de ${paginas.length}`;
   $("pagAnterior").disabled = ativa === 0;
@@ -420,20 +443,27 @@ function colocarQuadro() {   // a tela de edição fica no lugar da página ativ
 }
 async function miniatura(i) {
   const p = paginas[i];
+  if (!p || paginas.length < 2) return;
   const r = await fetch("/editor/render", { method: "POST", headers: { "Content-Type": "application/json" },
-                                            body: JSON.stringify({ id: p.id, passos: p.passos, max: 1600 }) });
+                                            body: JSON.stringify({ id: p.id, passos: p.passos, max: 300 }) });
   if (!r.ok || !paginas.includes(p)) return;
   if (p.miniatura) URL.revokeObjectURL(p.miniatura);
   p.miniatura = URL.createObjectURL(await r.blob());
-  const img = document.querySelector(`#paginas .pagina[data-i="${i}"] .miniatura`);
-  if (img) { img.onload = () => { p.l = img.naturalWidth; p.a = img.naturalHeight; tamanhoMiniaturas(); }; img.src = p.miniatura; }
+  const img = document.querySelector(`#miniaturas .miniatura-item[data-i="${i}"] img`);
+  if (img) img.src = p.miniatura;
 }
 async function carregarMiniaturas() {
   const meus = paginas;
   for (let i = 0; i < meus.length; i++) {
     if (paginas !== meus) return;   // abriu outro arquivo no meio
-    if (i !== ativa) await miniatura(i);
+    await miniatura(i);
   }
+}
+let timerMiniatura;
+function atualizarMiniaturaAtiva() {   // a miniatura acompanha as edições da página ativa
+  clearTimeout(timerMiniatura);
+  const i = ativa;
+  timerMiniatura = setTimeout(() => miniatura(i), 600);
 }
 function ativarPagina(i) {
   if (i === ativa || !paginas[i]) return;
@@ -446,11 +476,7 @@ function ativarPagina(i) {
   colocarQuadro();
   miniatura(saindo);
   mostrarOpcoes();
-  renderizar().then(() => {
-    ajustarZoom();
-    const caixa = document.querySelector(`#paginas .pagina[data-i="${i}"]`);
-    if (caixa) palco.scrollTo({ top: caixa.offsetTop - 8, left: 0 });
-  });
+  renderizar().then(() => { ajustarZoom(); palco.scrollTo(0, 0); });
 }
 $("pagAnterior").onclick = () => ativarPagina(ativa - 1);
 $("pagProxima").onclick = () => ativarPagina(ativa + 1);
@@ -535,6 +561,7 @@ async function renderizar() {
   ctx.drawImage(bmp, 0, 0);
   if (mudouTamanho) aplicarZoom();
   desenharSobre();
+  atualizarMiniaturaAtiva();
 }
 
 // camada de cima: seleção, recorte, texto em prévia, colagem solta e grade do endireitar
@@ -928,7 +955,8 @@ document.addEventListener("keydown", e => {
   const k = e.key.toLowerCase(), cmd = e.metaKey || e.ctrlKey;
   const digitando = !!e.target.matches?.("input:not([type=range]):not([type=checkbox]), select, textarea");
   if (e.key === "Escape") {
-    if (pegandoCor) pararPegarCor();
+    if (!$("barraSalvar").hidden) $("barraSalvar").hidden = true;
+    else if (pegandoCor) pararPegarCor();
     else if (flutuante) $("cancelarColagem").click();
     else if (pendente) cancelarPendente();
     else { selecao = null; textoPos = null; mostrarOpcoes(); desenharSobre(); }
@@ -937,8 +965,11 @@ document.addEventListener("keydown", e => {
   }
   if (digitando) {
     if (e.target.id === "texto" && cmd && e.key === "Enter") { e.preventDefault(); porTexto(); }
+    if (e.target.id === "nome" && e.key === "Enter") { e.preventDefault(); $("salvar").click(); }
+    if (cmd && k === "s") e.preventDefault();
     return;
   }
+  if (cmd && k === "s") { e.preventDefault(); abrirSalvar(); return; }
   if (cmd && k === "z") { e.preventDefault(); e.shiftKey ? refazer() : desfazer(); return; }
   if (cmd && k === "y") { e.preventDefault(); refazer(); return; }
   if (cmd && k === "c") { if (selecao) { e.preventDefault(); copiarSelecao(); } return; }
@@ -966,24 +997,14 @@ document.addEventListener("keydown", e => {
 });
 
 // ---------- zoom e fundo da prévia ----------
-function caberEm(l, a) {
-  const w = palco.clientWidth - 32, h = palco.clientHeight - 32 - (paginas.length > 1 ? 30 : 0);
-  return Math.min(w / l, h / a, 1);
-}
-const caber = () => caberEm(tela.width, tela.height);
-function tamanhoMiniaturas() {
-  document.querySelectorAll("#paginas .pagina").forEach((caixa, i) => {
-    const p = paginas[i];
-    if (i === ativa || !p) return;
-    const l = p.l || p.largura, a = p.a || p.altura;
-    caixa.querySelector(".miniatura").style.width = Math.max(40, Math.round(l * caberEm(l, a))) + "px";
-  });
+function caber() {
+  const w = palco.clientWidth - 40, h = palco.clientHeight - 40;
+  return Math.min(w / tela.width, h / tela.height, 1);
 }
 function aplicarZoom() {
   if (!atual || !tela.width) return;
   tela.style.width = Math.max(40, Math.round(tela.width * caber() * zoom)) + "px";
   $("vZoom").textContent = Math.round(caber() * zoom * 100) + "%";
-  tamanhoMiniaturas();
   desenharSobre();
 }
 function mudarZoom(f) { zoom = Math.min(16, Math.max(0.25, zoom * f)); aplicarZoom(); }
@@ -1028,10 +1049,10 @@ window.addEventListener("blur", () => palco.classList.remove("mao"));
 $("zoomMais").onclick = () => mudarZoom(1.25);
 $("zoomMenos").onclick = () => mudarZoom(1 / 1.25);
 $("zoomAjustar").onclick = ajustarZoom;
-window.addEventListener("resize", aplicarZoom);
+new ResizeObserver(() => aplicarZoom()).observe(palco);   // janela, miniaturas ou Ajustes mudaram o espaço
 document.querySelectorAll("[data-fundo]").forEach(b => b.onclick = () => {
   document.querySelectorAll("[data-fundo]").forEach(x => x.setAttribute("aria-pressed", x === b));
-  palco.classList.remove("xadrez", "branco", "escuro");
+  palco.classList.remove("cinza", "xadrez", "branco", "escuro");
   palco.classList.add(b.dataset.fundo);
 });
 
@@ -1065,6 +1086,32 @@ $("mostrar").onclick = async () => {
                                              body: JSON.stringify({ caminho: caminhoSalvo }) });
   if (!r.ok) { const e = await r.json().catch(() => ({})); alert(e.erro || "Não consegui mostrar o arquivo."); }
 };
+
+// ---------- barra: miniaturas, Ajustes e "Salvar…" ----------
+const PREFS = "editor-paineis";
+function lerPrefs() { try { return JSON.parse(localStorage.getItem(PREFS) || "{}"); } catch (e) { return {}; } }
+function guardarPref(k, v) { try { localStorage.setItem(PREFS, JSON.stringify({ ...lerPrefs(), [k]: v })); } catch (e) { /* ignora */ } }
+function alternar(botao, painel, chave, aberto) {
+  botao.setAttribute("aria-pressed", aberto);
+  painel.hidden = !aberto;
+  guardarPref(chave, aberto);
+}
+$("verMiniaturas").onclick = () => alternar($("verMiniaturas"), $("miniaturas"), "miniaturas", $("miniaturas").hidden);
+$("verAjustes").onclick = () => alternar($("verAjustes"), $("painelAjustes"), "ajustes", $("painelAjustes").hidden);
+(() => {
+  const prefs = lerPrefs();
+  if (prefs.miniaturas === false) $("verMiniaturas").setAttribute("aria-pressed", "false");
+  if (prefs.ajustes) { $("verAjustes").setAttribute("aria-pressed", "true"); $("painelAjustes").hidden = false; }
+})();
+function abrirSalvar() {
+  confirmar();
+  $("barraSalvar").hidden = false;
+  $("nome").focus(); $("nome").select();
+}
+$("abrirSalvar").onclick = () => { if ($("barraSalvar").hidden) abrirSalvar(); else $("barraSalvar").hidden = true; };
+document.addEventListener("pointerdown", e => {   // clicar fora fecha o "Salvar…"
+  if (!$("barraSalvar").hidden && !e.target.closest("#barraSalvar, #abrirSalvar")) $("barraSalvar").hidden = true;
+});
 
 // caixas da lateral: lembra quais você deixou abertas
 const CHAVE_CAIXAS = "editor-caixas-abertas";
