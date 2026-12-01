@@ -192,6 +192,51 @@ def test_borracha_com_cor_cobre_e_restaurar_traz_de_volta():
     assert render(s, [branca, restaurar]).getpixel((250, 105))[:3] == AZUL
 
 
+def test_colagem_esticada_so_para_um_lado():
+    s = sessao()
+    # o pedaço 100x50 do canto vira 300x50: só a largura cresce
+    passos = [{"tipo": "colar", "origem": {"estado": 0, "x": 0, "y": 0, "l": 100, "a": 50}, "x": 500, "y": 500, "l": 300, "a": 50}]
+    assert editor.limpar_passos(passos)[0]["l"] == 300
+    saida = render(s, [{"tipo": "apagar_area", "x": 0, "y": 0, "l": 900, "a": 600}] + [dict(passos[0], origem={**passos[0]["origem"]})])
+    alfa = saida.getchannel("A")
+    assert alfa.getbbox() == (500, 500, 800, 550)
+
+
+def caixa_de_tinta(img):
+    """Retângulo onde há tinta escura (o texto) numa imagem de papel claro."""
+    return img.convert("L").point(lambda v: 255 if v < 100 else 0).getbbox()
+
+
+def test_texto_centralizado_na_caixa_e_estilos():
+    s = editor.Sessao(Image.new("RGBA", (800, 300), "white"), "papel.png")
+    base = {"tipo": "texto", "texto": "OI", "cor": "#000000", "tamanho": 60, "x": 100, "y": 50}
+    esq = caixa_de_tinta(render(s, [dict(base, largura=600)]))
+    centro = caixa_de_tinta(render(s, [dict(base, largura=600, alinhar="centro")]))
+    direita = caixa_de_tinta(render(s, [dict(base, largura=600, alinhar="direita")]))
+    assert esq[0] < 110 and abs((centro[0] + centro[2]) / 2 - 400) < 6 and abs(direita[2] - 700) < 8
+    largo = caixa_de_tinta(render(s, [dict(base, negrito=True)]))
+    assert largo[2] - largo[0] > esq[2] - esq[0]   # negrito é mais largo
+    for fonte in ("times", "courier"):
+        assert caixa_de_tinta(render(s, [dict(base, fonte=fonte, italico=True)]))
+    assert editor.limpar_passo(dict(base, fonte="comic", alinhar="xpto"))["fonte"] == "arial"
+
+
+def test_texto_reaberto_editado_ou_apagado():
+    s = editor.Sessao(Image.new("RGBA", (800, 300), "white"), "papel.png")
+    t = {"tipo": "texto", "texto": "ANTES", "cor": "#000000", "tamanho": 60, "x": 100, "y": 50}
+    editado = dict(t, texto="DEPOIS", x=400, substitui=0)
+    caixa = caixa_de_tinta(render(s, [t, editado]))
+    assert caixa[0] >= 400   # o antigo sumiu, o novo está no lugar novo
+    assert caixa_de_tinta(render(s, [t, {"tipo": "ocultar", "alvo": 0}])) is None
+    assert caixa_de_tinta(render(s, [t])) is not None   # o cache não guardou a versão escondida
+    assert caixa_de_tinta(s.renderizar(editor.limpar_passos([t]), ocultar={0})) is None   # caixa aberta na tela
+    assert caixa_de_tinta(render(s, [t])) is not None
+    with pytest.raises(ValueError):
+        editor.limpar_passos([{"tipo": "ocultar", "alvo": 0}])   # só um texto que veio antes
+    with pytest.raises(ValueError):
+        editor.limpar_passos([{"tipo": "girar", "graus": 90}, {"tipo": "ocultar", "alvo": 0}])
+
+
 def test_paginas_fora_da_memoria_continuam_renderizando():
     sessoes = [sessao() for _ in range(editor.SESSOES_EM_MEMORIA + 2)]
     assert sessoes[0]._original is None   # guardada em PNG
@@ -278,6 +323,10 @@ def test_tela_editor_abre_e_aparece_no_menu(cliente):
     for caixa in ("limpar", "girar", "melhorar", "filtros", "historico"):
         assert f'data-caixa="{caixa}"' in html, caixa
     assert html.count('<details class="ficha-cartao caixa"') == 5
+    # texto numa caixa por cima da imagem (com alça para arrastar) e lupa do "Escolher cor"
+    for id_ in ("caixaTexto", "alcaTexto", "lupa"):
+        assert f'id="{id_}"' in html, id_
+    assert "Escolher cor" in html and "Pegar\n" not in html and ">Pegar<" not in html and "Abrir…" not in html
     assert html.count('" open>') == 1 and 'data-caixa="limpar" open>' in html
     assert ".zip" in html
     for f in editor.FILTROS:
@@ -300,6 +349,14 @@ def test_enviar_e_renderizar_passos(cliente):
     assert saida.size == (600, 900) and saida.getpixel((5, 5))[3] == 0
     r = cliente.post("/editor/render", json={"id": d["id"], "passos": [], "pendente": {"tipo": "angulo", "graus": 5}})
     assert Image.open(io.BytesIO(r.data)).width > 900
+
+
+def test_render_esconde_o_texto_aberto_na_tela(cliente):
+    d = abrir_imagem(cliente, png_de(Image.new("RGB", (400, 200), "white")), "papel.png").get_json()
+    t = [{"tipo": "texto", "texto": "OLA", "cor": "#000000", "tamanho": 60, "x": 20, "y": 20}]
+    com = Image.open(io.BytesIO(cliente.post("/editor/render", json={"id": d["id"], "passos": t}).data))
+    sem = Image.open(io.BytesIO(cliente.post("/editor/render", json={"id": d["id"], "passos": t, "ocultar": [0, 9, "x"]}).data))
+    assert caixa_de_tinta(com) and caixa_de_tinta(sem) is None
 
 
 def test_render_recusa_passo_ruim_e_id_desconhecido(cliente):
