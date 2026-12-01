@@ -42,7 +42,9 @@ ESTADOS_EM_CACHE = 4
 SESSOES_EM_MEMORIA = 3   # páginas com imagem aberta na memória; as outras ficam guardadas em PNG
 MAX_PAGINAS = 80
 MAX_ANEXOS = 50        # imagens coladas de fora (⌘V) por imagem aberta
-FONTE_TEXTO = "/System/Library/Fonts/Supplemental/Arial.ttf"   # a tela usa Arial também; sem ela, a do Pillow
+PASTA_FONTES = "/System/Library/Fonts/Supplemental"
+FONTES = {"arial": "Arial", "times": "Times New Roman", "courier": "Courier New"}   # as mesmas da tela
+ALINHAMENTOS = {"esquerda": ("left", "la", 0), "centro": ("center", "ma", 0.5), "direita": ("right", "ra", 1)}
 
 # conta pixel a pixel com expressão fixa (escrita aqui, nunca vinda de fora); unsafe_eval é o nome no Pillow novo
 _avaliar = getattr(ImageMath, "unsafe_eval", None) or ImageMath.eval
@@ -126,8 +128,11 @@ def limpar_passo(p):
         else:
             origem = {"estado": _numero(origem.get("estado"), 0, MAX_PASSOS),
                       **{k: _numero(origem.get(k), 0, 100000) for k in ("x", "y", "l", "a")}}
-        return {"tipo": tipo, "origem": origem, "escala": round(_numero(p.get("escala"), 0.05, 10, 1, real=True), 3),
-                "x": _numero(p.get("x"), -100000, 100000), "y": _numero(p.get("y"), -100000, 100000)}
+        passo = {"tipo": tipo, "origem": origem, "escala": round(_numero(p.get("escala"), 0.05, 10, 1, real=True), 3),
+                 "x": _numero(p.get("x"), -100000, 100000), "y": _numero(p.get("y"), -100000, 100000)}
+        if p.get("l") and p.get("a"):   # tamanho final livre (esticar só para um lado)
+            passo["l"], passo["a"] = _numero(p.get("l"), 1, 20000), _numero(p.get("a"), 1, 20000)
+        return passo
     if tipo == "traco":
         modo = p.get("modo")
         if modo not in ("apagar", "restaurar", "pincel", "borracha"):
@@ -143,8 +148,17 @@ def limpar_passo(p):
         texto = str(p.get("texto", ""))[:MAX_TEXTO]
         if not texto.strip():
             raise ValueError("texto vazio")
-        return {"tipo": tipo, "texto": texto, "cor": _cor(p.get("cor")), "tamanho": _numero(p.get("tamanho"), 6, 600, 40),
-                "x": _numero(p.get("x"), -100000, 100000, real=True), "y": _numero(p.get("y"), -100000, 100000, real=True)}
+        passo = {"tipo": tipo, "texto": texto, "cor": _cor(p.get("cor")), "tamanho": _numero(p.get("tamanho"), 6, 600, 40),
+                 "x": _numero(p.get("x"), -100000, 100000, real=True), "y": _numero(p.get("y"), -100000, 100000, real=True),
+                 "fonte": p.get("fonte") if p.get("fonte") in FONTES else "arial",
+                 "negrito": _sim(p.get("negrito")), "italico": _sim(p.get("italico")),
+                 "alinhar": p.get("alinhar") if p.get("alinhar") in ALINHAMENTOS else "esquerda",
+                 "largura": _numero(p.get("largura"), 0, 100000, real=True)}
+        if p.get("substitui") is not None:   # texto reaberto e editado: o antigo deixa de aparecer
+            passo["substitui"] = _numero(p.get("substitui"), 0, MAX_PASSOS)
+        return passo
+    if tipo == "ocultar":   # texto reaberto e apagado
+        return {"tipo": tipo, "alvo": _numero(p.get("alvo"), 0, MAX_PASSOS)}
     raise ValueError("tipo de passo desconhecido")
 
 
@@ -155,7 +169,17 @@ def limpar_passos(lista):
     for i, p in enumerate(passos):   # a colagem só pode copiar de um estado anterior a ela
         if p["tipo"] == "colar" and p["origem"].get("estado", 0) > i:
             raise ValueError("colagem de um estado que ainda não existe")
+        alvo = _alvo(p)
+        if alvo is not None and (alvo >= i or passos[alvo]["tipo"] != "texto"):
+            raise ValueError("só dá para trocar um texto que veio antes")
     return passos
+
+
+def _alvo(p):
+    """Índice do texto que este passo esconde (texto editado ou apagado), ou None."""
+    if p["tipo"] == "ocultar":
+        return p["alvo"]
+    return p.get("substitui") if p["tipo"] == "texto" else None
 
 
 # ---------- processamento ----------
@@ -286,11 +310,14 @@ def _mascara_traco(tamanho, pontos, r):
 
 
 @lru_cache(maxsize=16)
-def fonte_texto(tamanho):
-    try:
-        return ImageFont.truetype(FONTE_TEXTO, tamanho)
-    except OSError:
-        return ImageFont.load_default(tamanho)
+def fonte_texto(tamanho, fonte="arial", negrito=False, italico=False):
+    nome = FONTES.get(fonte, "Arial") + {(0, 0): "", (1, 0): " Bold", (0, 1): " Italic", (1, 1): " Bold Italic"}[(bool(negrito), bool(italico))]
+    for caminho in (f"{PASTA_FONTES}/{nome}.ttf", f"{PASTA_FONTES}/Arial.ttf"):
+        try:
+            return ImageFont.truetype(caminho, tamanho)
+        except OSError:
+            continue
+    return ImageFont.load_default(tamanho)
 
 
 def _rgb_de(cor):
@@ -326,7 +353,10 @@ def aplicar(img, fonte, p, pedaco=None):
     if t == "colar":
         if pedaco is None:
             return img, fonte
-        if p["escala"] != 1:
+        if p.get("l"):
+            if pedaco.size != (p["l"], p["a"]):
+                pedaco = pedaco.resize((p["l"], p["a"]), Image.LANCZOS)
+        elif p["escala"] != 1:
             pedaco = pedaco.resize((max(1, round(pedaco.width * p["escala"])), max(1, round(pedaco.height * p["escala"]))),
                                    Image.LANCZOS)
         return colar_em(img, pedaco, p["x"], p["y"]), colar_em(fonte, pedaco, p["x"], p["y"])
@@ -368,10 +398,17 @@ def aplicar(img, fonte, p, pedaco=None):
         def escrever(i):
             i = i.copy()
             tam = p["tamanho"]
-            ImageDraw.Draw(i).multiline_text((p["x"], p["y"]), p["texto"], fill=(*_rgb_de(p["cor"]), 255),
-                                             font=fonte_texto(tam), anchor="la", spacing=round(tam * 0.2))
+            alinhar, ancora, fracao = ALINHAMENTOS[p.get("alinhar", "esquerda")]
+            letra = fonte_texto(tam, p.get("fonte", "arial"), p.get("negrito"), p.get("italico"))
+            largura = p.get("largura") or 0
+            if not largura:   # sem caixa: a largura é a do texto, e o alinhamento vale entre as linhas
+                largura = max(letra.getlength(linha) for linha in p["texto"].split("\n"))
+            ImageDraw.Draw(i).multiline_text((p["x"] + largura * fracao, p["y"]), p["texto"], fill=(*_rgb_de(p["cor"]), 255),
+                                             font=letra, anchor=ancora, align=alinhar, spacing=round(tam * 0.2))
             return i
         return escrever(img), escrever(fonte)
+    if t == "ocultar":   # o efeito está em Sessao.renderizar (o texto alvo é pulado)
+        return img, fonte
     raise ValueError(t)
 
 
@@ -445,14 +482,17 @@ class Sessao:
         img = estados[k] if k in estados else self.renderizar(passos[:k])
         return img.crop(_area(img, o))
 
-    def renderizar(self, passos, pendente=None):
+    def renderizar(self, passos, pendente=None, ocultar=()):
+        """ocultar: índices de textos que não aparecem (o que está aberto para edição na tela)."""
+        ocultos = {a for a in map(_alvo, passos) if a is not None} | set(ocultar)
         chaves, h = [], ""
         for p in passos:
             h = hashlib.sha1((h + json.dumps(p, sort_keys=True)).encode()).hexdigest()
             chaves.append(h)
         original = self.original
         k, estado = 0, (original, original)
-        for i in range(len(passos), 0, -1):   # o maior começo do histórico que já está pronto
+        limite = min(ocultos, default=len(passos))   # estados guardados depois de um texto oculto não servem
+        for i in range(min(len(passos), limite), 0, -1):   # o maior começo do histórico que já está pronto
             if chaves[i - 1] in self.cache:
                 k, estado = i, self.cache[chaves[i - 1]]
                 self.cache.move_to_end(chaves[i - 1])
@@ -462,11 +502,12 @@ class Sessao:
         estados = {k: estado[0]} if k in precisa else {}
         for i in range(k, len(passos)):
             p = passos[i]
-            pedaco = self._pedaco(passos, p, estados) if p["tipo"] == "colar" else None
-            estado = aplicar(*estado, p, pedaco)
+            if i not in ocultos:
+                pedaco = self._pedaco(passos, p, estados) if p["tipo"] == "colar" else None
+                estado = aplicar(*estado, p, pedaco)
             if i + 1 in precisa:
                 estados[i + 1] = estado[0]
-        if passos and k < len(passos):
+        if passos and k < len(passos) and not ocultar:
             self.cache[chaves[-1]] = estado
             while len(self.cache) > ESTADOS_EM_CACHE:
                 self.cache.popitem(last=False)
@@ -553,7 +594,9 @@ def criar_blueprint(temp):
     def render():
         """A imagem com os passos do histórico (e o ajuste pendente), em PNG."""
         s, passos, pendente, d = ler_pedido()
-        saida = s.renderizar(passos, pendente)
+        ocultar = d.get("ocultar") if isinstance(d.get("ocultar"), list) else []
+        ocultar = {int(i) for i in ocultar if isinstance(i, int) and 0 <= i < len(passos) and passos[i]["tipo"] == "texto"}
+        saida = s.renderizar(passos, pendente, ocultar)
         lado = _numero(d.get("max"), 0, TAM_MAXIMO)   # miniatura das páginas que não estão em edição
         if lado and max(saida.size) > lado:
             saida = saida.copy()
