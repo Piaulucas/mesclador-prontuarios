@@ -238,12 +238,12 @@
   .calc-form input { min-height: 36px; padding: 4px 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
   .calc-rotulo { color: var(--suave); font-size: 13px; font-weight: 700; }
   .calc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .calc-dica { margin: 0; color: var(--suave); font-size: 12px; line-height: 1.35; }
   .calc-resultado { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px;
     background: var(--acento-fundo); color: var(--acento); }
   .calc-resultado strong { color: var(--texto); font-size: 22px; font-weight: 800; line-height: 1.15;
     font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .calc-resultado span { font-size: 13px; font-variant-numeric: tabular-nums; }
+  .calc-resultado span:empty { display: none; }
   .calc-resultado.vazio { background: var(--painel-suave); color: var(--suave); }
   .calc-resultado.erro { background: var(--painel-suave); color: var(--erro); }
   .calc-acoes { display: flex; gap: 6px; }

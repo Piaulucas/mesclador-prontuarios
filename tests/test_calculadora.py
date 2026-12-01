@@ -13,6 +13,7 @@ def test_balao_substitui_o_painel_de_tarefas_em_todas_as_telas(cliente):
                       'id="calcFimHora" type="time"', 'id="calcFimData" type="date"'):
             assert campo in html, campo
         assert 'src="/static/calculadora.js"' in html
+        assert "calc-dica" not in html and "Preencha início e fim" not in html  # sem legenda explicativa
         assert "tarefasPainel" not in html and "tarefas.js" not in html
     assert cliente.get("/static/tarefas.js").status_code == 404
     assert cliente.get("/tarefas/janela").status_code == 404

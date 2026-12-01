@@ -24,7 +24,7 @@
     const corpo = {};
     for (const [nome, campo] of Object.entries(campos)) corpo[nome] = campo.value;
     guardar("calcCampos", JSON.stringify(corpo));
-    if (!corpo.inicio_hora || !corpo.fim_hora) { hhmm = ""; mostrar("vazio", "—", "Preencha início e fim."); return; }
+    if (!corpo.inicio_hora || !corpo.fim_hora) { hhmm = ""; mostrar("vazio", "—", ""); return; }
     const meu = ++pedido;
     try {
       const resposta = await fetch("/calculadora/", {method: "POST", headers: {"Content-Type": "application/json"},
