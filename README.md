@@ -50,16 +50,19 @@ Quando a folha escaneada está escura ou difícil de ler, a tela **Converter em 
 
 ## Editor de imagem
 
-Editor avulso para fotos e escaneados (por exemplo, tirar o fundo branco de um **carimbo** ou **assinatura**). Não abre nem grava prontuários. O original nunca muda: cada edição entra no **Histórico** e pode ser desfeita (⌘Z) e refeita (⇧⌘Z).
+Editor avulso para fotos e escaneados (por exemplo, tirar o fundo branco de um **carimbo** ou **assinatura**, ou cobrir uma anotação feita por engano numa folha). O original nunca muda: cada edição entra no **Histórico** e pode ser desfeita (⌘Z) e refeita (⇧⌘Z).
 
-- **Abrir:** arraste ou escolha JPG, PNG, TIFF, HEIC ou PDF (usa a 1ª página), ou cole uma imagem com ⌘V. Imagens grandes são reduzidas a 2400 px no lado maior
+- **Abrir:** arraste ou escolha JPG, PNG, TIFF, HEIC, PDF ou .zip, ou cole uma imagem com ⌘V. PDF e .zip abrem todas as páginas, com as miniaturas à esquerda; clique numa miniatura para editar a página (cada uma tem o próprio histórico; ‹ › ou PageUp/PageDown trocam). Imagens grandes são reduzidas a 2400 px no lado maior
+- **Vista:** rolar sobre a imagem dá zoom no ponto do mouse; **Ctrl + clique e arrastar** move a vista
+- **Layout tipo Pré-visualização:** com o arquivo aberto, o editor ocupa a tela. As ferramentas ficam na barra de cima e as opções da ferramenta logo abaixo; as miniaturas das páginas ficam à esquerda (▤ esconde); **Ajustes** abre à direita as caixas Limpar imagem, Girar e endireitar, Melhorar, Filtros e Histórico; **Salvar…** (⌘S) abre um painel pequeno com nome e formato. O app lembra o que ficou aberto
 - **Seleção (S):** arraste um retângulo; **Delete** apaga (fica transparente), **⌘C** copia, **⌘X** recorta, **⌘V** cola e **⌘A** seleciona tudo. A colagem chega solta: arraste para posicionar, ajuste o tamanho e fixe com **Enter** (Esc cancela). O ⌘V também cola imagens copiadas de outros apps
-- **Borracha (E), Restaurar (R) e Pincel (P)** com tamanho ajustável (`[` e `]`); Restaurar traz de volta o que foi apagado ou tirado com o fundo
+- **Borracha (E):** cobre com a cor escolhida (branco por padrão); **Pegar** copia a cor de um ponto da imagem, por exemplo o papel ao lado da anotação
+- **Pincel (P)** e, na caixa **Limpar imagem**, **Borracha transparente** e **Restaurar (R)**, que traz de volta o que foi apagado, coberto ou tirado com o fundo. O tamanho muda pela barra, com um círculo de prévia na imagem
 - **Texto (T):** clique na imagem, escreva e escolha tamanho e cor
 - **Recortar (C), girar 90°, espelhar e endireitar** (ângulo livre com grade)
-- **Remover fundo branco:** o papel some mesmo com sombra de foto; ajuste sensibilidade, suavidade das bordas, limpeza de pontinhos e cor da tinta, com prévia antes de aplicar
+- **Remover fundo branco** (em Limpar imagem): o papel some mesmo com sombra de foto; ajuste sensibilidade, suavidade das bordas, limpeza de pontinhos e cor da tinta, com prévia antes de aplicar
 - **Melhorar** (brilho, contraste, saturação, nitidez) e **Filtros** (preto e branco, documento, inverter, desfocar)
-- **Salvar** em `Downloads/<nome>.png` (transparente) ou `.jpg` (fundo branco), sem sobrescrever (cria `<nome> (2)`), com opção de recortar as sobras transparentes, e **Mostrar no Finder**
+- **Salvar** em `Downloads/<nome>.png` (transparente), `.jpg` (fundo branco) ou `.pdf`, sem sobrescrever (cria `<nome> (2)`), com opção de recortar as sobras transparentes, e **Mostrar no Finder**. Com várias páginas: uma pasta `Downloads/<nome>/` com `página 01.jpg`, `página 02.jpg`… ou um PDF com todas
 
 ## Auditoria
 

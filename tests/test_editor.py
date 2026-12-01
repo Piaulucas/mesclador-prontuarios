@@ -1,6 +1,7 @@
 """Editor de imagem: fundo branco, ajustes, filtros, geometria, traços, texto, seleção/colagem e histórico."""
 
 import io
+import zipfile
 
 import pytest
 from PIL import Image, ImageDraw
@@ -180,6 +181,27 @@ def test_borracha_e_restaurar_inclusive_depois_do_fundo():
     assert render(s, [{"tipo": "fundo"}, papel]).getpixel((20, 20))[3] == 255
 
 
+def test_borracha_com_cor_cobre_e_restaurar_traz_de_volta():
+    s = sessao()
+    # o anel azul do carimbo passa em (250, 105); a borracha branca cobre sem deixar transparente
+    branca = {"tipo": "traco", "modo": "borracha", "cor": "#ffffff", "r": 20, "pontos": [[250, 105]]}
+    assert render(s, [branca]).getpixel((250, 105)) == (255, 255, 255, 255)
+    cinza = dict(branca, cor="#f0eee8")
+    assert render(s, [cinza]).getpixel((250, 105)) == (240, 238, 232, 255)
+    restaurar = {"tipo": "traco", "modo": "restaurar", "r": 20, "pontos": [[250, 105]]}
+    assert render(s, [branca, restaurar]).getpixel((250, 105))[:3] == AZUL
+
+
+def test_paginas_fora_da_memoria_continuam_renderizando():
+    sessoes = [sessao() for _ in range(editor.SESSOES_EM_MEMORIA + 2)]
+    assert sessoes[0]._original is None   # guardada em PNG
+    girar = [{"tipo": "girar", "graus": 90}]
+    assert render(sessoes[0], girar).size == (600, 900)
+    assert sessoes[1]._original is None or sessoes[0]._original is not None
+    for x in sessoes:
+        x.fechar()
+
+
 def test_pincel_e_texto():
     s = sessao()
     pincel = {"tipo": "traco", "modo": "pincel", "cor": "#ff0000", "r": 6, "pontos": [[20, 20], [80, 20]]}
@@ -243,8 +265,21 @@ def test_tela_editor_abre_e_aparece_no_menu(cliente):
                 "contraste", "saturacao", "nitidez", "escalaColagem", "selApagar", "selCopiar", "selRecortar",
                 "selColar", "nome", "formato", "recortarSobras", "salvar"):
         assert f'id="{id_}"' in html, id_
-    for f in ("selecao", "apagar", "restaurar", "pincel", "texto", "recortar", "mao"):
+    for f in ("selecao", "borracha", "apagar", "restaurar", "pincel", "texto", "recortar"):
         assert f'data-ferramenta="{f}"' in html, f
+    assert 'data-ferramenta="mao"' not in html   # mover a vista agora é Ctrl + arrastar
+    for id_ in ("corBorracha", "contaGotas", "tamanhoLimpar", "paginas", "pagAnterior", "pagProxima"):
+        assert f'id="{id_}"' in html, id_
+    # lateral em caixas que abrem e fecham; só Ferramentas começa aberta
+    # layout tipo Pré-visualização: ferramentas na barra de cima, ajustes num painel que abre e fecha,
+    # miniaturas das páginas à esquerda e "Salvar…" num painel pequeno
+    for id_ in ("verMiniaturas", "miniaturas", "verAjustes", "painelAjustes", "abrirSalvar", "barraSalvar"):
+        assert f'id="{id_}"' in html, id_
+    for caixa in ("limpar", "girar", "melhorar", "filtros", "historico"):
+        assert f'data-caixa="{caixa}"' in html, caixa
+    assert html.count('<details class="ficha-cartao caixa"') == 5
+    assert html.count('" open>') == 1 and 'data-caixa="limpar" open>' in html
+    assert ".zip" in html
     for f in editor.FILTROS:
         assert f'data-filtro="{f}"' in html, f
     assert 'href="/editor" aria-current="page"' in html
@@ -275,9 +310,38 @@ def test_render_recusa_passo_ruim_e_id_desconhecido(cliente):
     assert cliente.post("/editor/render", json={"id": d["id"], "passos": []}).status_code == 404
 
 
-def test_pdf_usa_a_primeira_pagina(cliente):
+def test_pdf_abre_todas_as_paginas(cliente):
     d = abrir_imagem(cliente, pdf(2), "documento.pdf").get_json()
-    assert d["largura"] > 0 and d["nome"] == "documento.pdf"
+    assert d["largura"] > 0 and d["nome_arquivo"] == "documento.pdf" and d["sugestao"] == "documento editado"
+    assert [p["nome"] for p in d["paginas"]] == ["documento – pág. 1", "documento – pág. 2"]
+    assert d["id"] == d["paginas"][0]["id"]
+
+
+def zip_de(arquivos):
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        for nome, dados in arquivos:
+            z.writestr(nome, dados)
+    b.seek(0)
+    return b
+
+
+def test_zip_abre_imagens_e_paginas_de_pdf_em_ordem(cliente):
+    conteudo = zip_de([("Paciente/folha10.jpg", png_de(carimbo_ficticio(), "JPEG").getvalue()),
+                       ("Paciente/folha2.pdf", pdf(2).getvalue()),
+                       ("Paciente/notas.txt", b"ignorado"), ("__MACOSX/._folha2.pdf", b"lixo")])
+    d = abrir_imagem(cliente, conteudo, "Paciente.zip").get_json()
+    assert [p["nome"] for p in d["paginas"]] == ["folha2 – pág. 1", "folha2 – pág. 2", "folha10"]
+    assert d["sugestao"] == "Paciente editado"
+    r = cliente.post("/editor/render", json={"id": d["paginas"][2]["id"], "passos": [], "max": 300})
+    assert max(Image.open(io.BytesIO(r.data)).size) == 300   # miniatura
+
+
+def test_zip_vazio_ou_invalido(cliente):
+    r = abrir_imagem(cliente, zip_de([("nota.txt", b"x")]), "vazio.zip")
+    assert r.status_code == 400 and "nenhum PDF ou imagem" in r.get_json()["erro"]
+    r = abrir_imagem(cliente, io.BytesIO(b"nao e zip"), "ruim.zip")
+    assert r.status_code == 400 and "zip inválido" in r.get_json()["erro"]
 
 
 def test_formato_nao_suportado(cliente):
@@ -327,3 +391,47 @@ def test_salvar_recusa_nome_vazio_e_imagem_vazia(cliente, downloads):
 
 def test_mostrar_so_arquivo_salvo_nesta_sessao(cliente, downloads):
     assert cliente.post("/editor/mostrar", json={"caminho": "/etc/hosts"}).status_code == 404
+
+
+def abrir_varias(cliente):
+    conteudo = zip_de([("a.jpg", png_de(carimbo_ficticio(), "JPEG").getvalue()),
+                       ("b.jpg", png_de(carimbo_ficticio(sombra=False), "JPEG").getvalue())])
+    return abrir_imagem(cliente, conteudo, "Paciente.zip").get_json()["paginas"]
+
+
+def salvar_paginas(cliente, paginas, formato, nome="Paciente editado", recortar=False):
+    return cliente.post("/editor/salvar_paginas", json={"paginas": paginas, "nome": nome, "formato": formato,
+                                                        "recortar": recortar})
+
+
+def test_salvar_paginas_em_pdf_e_em_pasta_de_jpgs(cliente, downloads):
+    pags = abrir_varias(cliente)
+    pedido = [{"id": pags[0]["id"], "passos": [{"tipo": "girar", "graus": 90}]}, {"id": pags[1]["id"], "passos": []}]
+    r = salvar_paginas(cliente, pedido, "pdf").get_json()
+    assert r["arquivo"] == "Paciente editado.pdf" and r["paginas"] == 2
+    from pypdfium2 import PdfDocument
+    doc = PdfDocument(str(downloads / r["arquivo"]))
+    assert len(doc) == 2 and doc[0].get_size()[0] < doc[0].get_size()[1]   # a 1ª saiu girada
+    doc.close()
+    assert salvar_paginas(cliente, pedido, "pdf", nome="Paciente editado.pdf").get_json()["arquivo"] == "Paciente editado (2).pdf"
+
+    r = salvar_paginas(cliente, pedido, "jpg").get_json()
+    pasta = downloads / "Paciente editado"
+    assert r["arquivo"] == pasta.name and sorted(x.name for x in pasta.iterdir()) == ["página 01.jpg", "página 02.jpg"]
+    with Image.open(pasta / "página 01.jpg") as j:
+        assert j.format == "JPEG" and j.size == (600, 900)
+    assert salvar_paginas(cliente, pedido, "jpg").get_json()["arquivo"] == "Paciente editado (2)"
+    assert cliente.post("/editor/mostrar", json={"caminho": "/nada"}).status_code == 404
+
+
+def test_salvar_paginas_recusa_pagina_vazia_nome_vazio_e_id_desconhecido(cliente, downloads):
+    pags = abrir_varias(cliente)
+    vazia = [{"id": pags[0]["id"], "passos": []},
+             {"id": pags[1]["id"], "passos": [{"tipo": "apagar_area", "x": 0, "y": 0, "l": 900, "a": 600}]}]
+    r = salvar_paginas(cliente, vazia, "jpg")
+    assert r.status_code == 400 and "página 2 ficou vazia" in r.get_json()["erro"]
+    assert salvar_paginas(cliente, vazia, "pdf").status_code == 400
+    assert salvar_paginas(cliente, vazia[:1], "pdf", nome=" ").status_code == 400
+    assert salvar_paginas(cliente, [], "pdf").status_code == 400
+    assert salvar_paginas(cliente, [{"id": "naoexiste", "passos": []}], "pdf").status_code == 404
+    assert list(downloads.iterdir()) == []

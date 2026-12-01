@@ -1,8 +1,9 @@
 """Tela "Editor de imagem": recortar, girar, endireitar, melhorar, filtros, tirar o fundo branco,
-borracha, pincel e texto, com histórico que se desfaz passo a passo.
+borracha (com cor ou transparente), pincel e texto, com histórico que se desfaz passo a passo.
 
-Ferramenta avulsa: recebe uma imagem enviada na hora e salva PNG ou JPG em Downloads.
-Não abre, não lê e não grava prontuários.
+Recebe uma imagem, um PDF ou um .zip enviado na hora. PDF e zip abrem todas as páginas, cada uma
+com o próprio histórico. Salva PNG/JPG de uma imagem, uma pasta de JPGs (uma por página) ou um PDF
+com todas as páginas, sempre em Downloads e sem sobrescrever nada.
 
 Histórico não destrutivo: a tela manda a lista de passos e o servidor refaz tudo a partir do
 original (com cache do último estado), então o original nunca muda e desfazer é tirar um passo.
@@ -38,6 +39,8 @@ MAX_PASSOS = 500
 MAX_PONTOS = 20000
 MAX_TEXTO = 500
 ESTADOS_EM_CACHE = 4
+SESSOES_EM_MEMORIA = 3   # páginas com imagem aberta na memória; as outras ficam guardadas em PNG
+MAX_PAGINAS = 80
 MAX_ANEXOS = 50        # imagens coladas de fora (⌘V) por imagem aberta
 FONTE_TEXTO = "/System/Library/Fonts/Supplemental/Arial.ttf"   # a tela usa Arial também; sem ela, a do Pillow
 
@@ -127,7 +130,7 @@ def limpar_passo(p):
                 "x": _numero(p.get("x"), -100000, 100000), "y": _numero(p.get("y"), -100000, 100000)}
     if tipo == "traco":
         modo = p.get("modo")
-        if modo not in ("apagar", "restaurar", "pincel"):
+        if modo not in ("apagar", "restaurar", "pincel", "borracha"):
             raise ValueError("traço inválido")
         pontos = p.get("pontos")
         if not isinstance(pontos, list) or not pontos or len(pontos) > MAX_PONTOS:
@@ -358,6 +361,8 @@ def aplicar(img, fonte, p, pedaco=None):
             return Image.composite(fonte, img, mascara), fonte
         cor = Image.new("RGBA", img.size, (*_rgb_de(p["cor"]), 255))
         pinta = lambda i: Image.composite(cor, i, mascara)
+        if p["modo"] == "borracha":   # cobre com a cor (branco do papel), e o Restaurar traz de volta o que havia
+            return pinta(img), fonte
         return pinta(img), pinta(fonte)
     if t == "texto":
         def escrever(i):
@@ -391,12 +396,45 @@ def arquivo_livre(pasta, nome, sufixo=".png"):
 
 
 class Sessao:
-    """Uma imagem aberta: o original em memória e um cache dos últimos estados do histórico."""
+    """Uma imagem (ou página) aberta: o original e um cache dos últimos estados do histórico.
+
+    Para um zip de muitas páginas caber na memória, o original fica guardado em PNG e só as
+    SESSOES_EM_MEMORIA usadas por último mantêm a imagem aberta e o cache de estados."""
+
+    _recentes = OrderedDict()   # id(sessão) -> sessão, da usada há mais tempo à mais recente
 
     def __init__(self, original, nome):
-        self.original, self.nome = original, nome
+        self.nome = nome
+        buf = io.BytesIO()
+        original.save(buf, "PNG", compress_level=1)
+        self._png = buf.getvalue()
+        self._original = original
         self.cache = OrderedDict()   # chave do histórico -> (img, fonte)
         self.anexos = []             # imagens coladas de fora (⌘V)
+        self._usar()
+
+    def _usar(self):
+        r = Sessao._recentes
+        r[id(self)] = self
+        r.move_to_end(id(self))
+        while len(r) > SESSOES_EM_MEMORIA:
+            _, velha = r.popitem(last=False)
+            velha._original = None
+            velha.cache.clear()
+
+    @property
+    def original(self):
+        self._usar()
+        if self._original is None:
+            with Image.open(io.BytesIO(self._png)) as aberta:
+                aberta.load()
+                self._original = aberta.copy()
+        return self._original
+
+    def fechar(self):
+        Sessao._recentes.pop(id(self), None)
+        self._original = None
+        self.cache.clear()
 
     def _pedaco(self, passos, p, estados):
         """A imagem que o passo "colar" usa: um anexo, ou um retângulo de um estado anterior."""
@@ -412,7 +450,8 @@ class Sessao:
         for p in passos:
             h = hashlib.sha1((h + json.dumps(p, sort_keys=True)).encode()).hexdigest()
             chaves.append(h)
-        k, estado = 0, (self.original, self.original)
+        original = self.original
+        k, estado = 0, (original, original)
         for i in range(len(passos), 0, -1):   # o maior começo do histórico que já está pronto
             if chaves[i - 1] in self.cache:
                 k, estado = i, self.cache[chaves[i - 1]]
@@ -456,40 +495,69 @@ def criar_blueprint(temp):
             abort(400, str(e))
         return s, passos, pendente, d
 
-    @bp.post("/enviar")
-    def enviar():
-        f = request.files.get("arquivo")
-        if not f or not f.filename:
-            return jsonify(erro="Escolha uma imagem."), 400
-        nome = Path(f.filename).name
-        sufixo = Path(nome).suffix.lower()
+    def abrir_paginas(nome, dados):
+        """Gera (nome da página, imagem preparada) de uma imagem ou de todas as páginas de um PDF."""
         tipo = pdfs.tipo_do_arquivo(nome)
-        if tipo not in ("img", "pdf"):
-            return jsonify(erro=f"{nome}: formato não suportado. Use JPG, PNG, TIFF, HEIC ou PDF."), 400
-        temp.mkdir(parents=True, exist_ok=True)
-        entrada = temp / f"editor_entrada_{uuid.uuid4().hex[:12]}{sufixo}"
-        f.save(entrada)
+        entrada = temp / f"editor_entrada_{uuid.uuid4().hex[:12]}{Path(nome).suffix.lower()}"
+        entrada.write_bytes(dados)
         try:
-            if tipo == "pdf":   # usa a primeira página
-                _, img = next(imagens.paginas_do_pdf(entrada))
+            if tipo == "pdf":
+                for n, img in imagens.paginas_do_pdf(entrada):
+                    yield f"{Path(nome).stem} – pág. {n}", preparar(img)
             else:
                 with pdfs.abrir_imagem(entrada) as aberta:
                     aberta.load()
                     img = aberta.copy()
-            img = preparar(img)
-        except Exception as e:
-            return jsonify(erro=f"{nome}: não consegui abrir ({e})"), 400
+                yield Path(nome).stem, preparar(img)
         finally:
             entrada.unlink(missing_ok=True)
-        id_ = uuid.uuid4().hex[:12]
-        sessoes[id_] = Sessao(img, nome)
-        return jsonify(id=id_, nome=nome, sugestao=f"{Path(nome).stem} editado", largura=img.width, altura=img.height)
+
+    @bp.post("/enviar")
+    def enviar():
+        """Abre uma imagem, um PDF (todas as páginas) ou um .zip (todas as imagens e páginas, em ordem)."""
+        f = request.files.get("arquivo")
+        if not f or not f.filename:
+            return jsonify(erro="Escolha uma imagem."), 400
+        nome = Path(f.filename).name
+        if Path(nome).suffix.lower() == ".zip":
+            try:
+                arquivos, _ = pdfs.arquivos_do_zip(f.stream)
+            except Exception as e:
+                return jsonify(erro=f"{nome}: zip inválido ({e})"), 400
+            if not arquivos:
+                return jsonify(erro=f"{nome}: nenhum PDF ou imagem dentro do zip"), 400
+        elif pdfs.tipo_do_arquivo(nome) in ("img", "pdf"):
+            arquivos = [(nome, f.read())]
+        else:
+            return jsonify(erro=f"{nome}: formato não suportado. Use JPG, PNG, TIFF, HEIC, PDF ou .zip."), 400
+        temp.mkdir(parents=True, exist_ok=True)
+        paginas = []
+        try:
+            for arquivo, dados in arquivos:
+                try:
+                    for nome_pag, img in abrir_paginas(arquivo, dados):
+                        if len(paginas) >= MAX_PAGINAS:
+                            raise ValueError(f"mais de {MAX_PAGINAS} páginas")
+                        id_ = uuid.uuid4().hex[:12]
+                        sessoes[id_] = Sessao(img, nome_pag)
+                        paginas.append({"id": id_, "nome": nome_pag, "largura": img.width, "altura": img.height})
+                except Exception as e:
+                    raise ValueError(f"{arquivo}: não consegui abrir ({e})") from e
+        except ValueError as e:
+            for pag in paginas:
+                sessoes.pop(pag["id"]).fechar()
+            return jsonify(erro=str(e)), 400
+        return jsonify(**paginas[0], nome_arquivo=nome, sugestao=f"{Path(nome).stem} editado", paginas=paginas)
 
     @bp.post("/render")
     def render():
         """A imagem com os passos do histórico (e o ajuste pendente), em PNG."""
-        s, passos, pendente, _ = ler_pedido()
+        s, passos, pendente, d = ler_pedido()
         saida = s.renderizar(passos, pendente)
+        lado = _numero(d.get("max"), 0, TAM_MAXIMO)   # miniatura das páginas que não estão em edição
+        if lado and max(saida.size) > lado:
+            saida = saida.copy()
+            saida.thumbnail((lado, lado), Image.LANCZOS)
         buf = io.BytesIO()
         saida.save(buf, "PNG", compress_level=1)
         buf.seek(0)
@@ -514,7 +582,9 @@ def criar_blueprint(temp):
 
     @bp.post("/remover/<id_>")
     def remover(id_):
-        sessoes.pop(id_, None)
+        s = sessoes.pop(id_, None)
+        if s:
+            s.fechar()
         return jsonify(ok=True)
 
     @bp.post("/salvar")
@@ -542,6 +612,66 @@ def criar_blueprint(temp):
             img.save(destino, "PNG", dpi=dpi)
         current_app.config.setdefault("ARQUIVOS_EDITOR", set()).add(destino.resolve())
         return jsonify(ok=True, caminho=str(destino), arquivo=destino.name, largura=img.width, altura=img.height)
+
+    @bp.post("/salvar_paginas")
+    def salvar_paginas():
+        """Todas as páginas, na ordem: uma pasta em Downloads com um JPG por página, ou um PDF só."""
+        d = request.get_json(silent=True) or {}
+        formato = "pdf" if d.get("formato") == "pdf" else "jpg"
+        nome = pdfs.limpar_nome_arquivo(str(d.get("nome", "")).strip())
+        nome = re.sub(r"\.(png|jpe?g|pdf)$", "", nome, flags=re.I).strip()
+        if not nome:
+            return jsonify(erro="Dê um nome para o arquivo."), 400
+        lista = d.get("paginas")
+        if not isinstance(lista, list) or not lista or len(lista) > MAX_PAGINAS:
+            return jsonify(erro="Nenhuma página para salvar."), 400
+        pedidos = []
+        for item in lista:
+            s = sessoes.get(str((item or {}).get("id", ""))) or abort(404)
+            try:
+                pedidos.append((s, limpar_passos(item.get("passos", []))))
+            except ValueError as e:
+                abort(400, str(e))
+        downloads = _pasta_downloads()
+        if not downloads.is_dir():
+            return jsonify(erro=f"Pasta Downloads não encontrada: {downloads}"), 400
+
+        def paginas_prontas():   # uma de cada vez, para não segurar todas na memória
+            for n, (s, passos) in enumerate(pedidos, 1):
+                img = s.renderizar(passos)
+                if d.get("recortar"):
+                    img = recortar_sobras(img)
+                if img.getchannel("A").getbbox() is None:
+                    raise ValueError(f"A página {n} ficou vazia (tudo transparente).")
+                yield n, sobre_branco(img)
+
+        dpi = imagens.DPI_EXPORTACAO
+        if formato == "pdf":
+            destino = arquivo_livre(downloads, nome, ".pdf")
+            temporario = temp / f"editor_saida_{uuid.uuid4().hex[:12]}.pdf"
+            temp.mkdir(parents=True, exist_ok=True)
+            try:
+                for n, img in paginas_prontas():
+                    img.save(temporario, "PDF", resolution=dpi, append=n > 1)
+            except ValueError as e:
+                temporario.unlink(missing_ok=True)
+                return jsonify(erro=str(e)), 400
+            temporario.replace(destino)
+        else:
+            prontas = []
+            try:   # confere todas antes de criar a pasta
+                for n, img in paginas_prontas():
+                    b = io.BytesIO()
+                    img.save(b, "JPEG", quality=92, dpi=(dpi, dpi))
+                    prontas.append((n, b.getvalue()))
+            except ValueError as e:
+                return jsonify(erro=str(e)), 400
+            destino = arquivo_livre(downloads, nome, "")
+            destino.mkdir()
+            for n, dados in prontas:
+                (destino / f"página {n:02d}.jpg").write_bytes(dados)
+        current_app.config.setdefault("ARQUIVOS_EDITOR", set()).add(destino.resolve())
+        return jsonify(ok=True, caminho=str(destino), arquivo=destino.name, paginas=len(pedidos))
 
     @bp.post("/mostrar")
     def mostrar():
