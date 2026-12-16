@@ -30,10 +30,21 @@
   .ordem-lista span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ordem-lista .girada span::after { content: " ↻"; color: var(--suave); }
 
-  .folha { cursor: grab; }
-  .folha.arrastando { opacity: .35; }
-  .folha.alvo-antes { box-shadow: -6px 0 0 var(--acento); }
-  .folha.alvo-depois { box-shadow: 6px 0 0 var(--acento); }
+  /* arrasto próprio (static/arrasto.js): página levantada e vaga aberta */
+  .folha { cursor: grab; touch-action: manipulation; -webkit-touch-callout: none; }
+  .folha img { -webkit-user-drag: none; }
+  .arrastando-folha, .arrastando-folha * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+  .folha-levantada { box-sizing: border-box; border: 2px solid var(--acento) !important;
+    box-shadow: 0 22px 48px rgba(0, 0, 0, .28), 0 6px 14px rgba(0, 0, 0, .16); transform-origin: center;
+    will-change: transform; opacity: .97; }
+  .folha-levantada .folha-num { min-width: 34px; width: auto; padding: 0 7px; background: var(--acento);
+    color: var(--acento-txt); white-space: nowrap; }
+  .folha-vaga { display: grid; place-items: center; box-sizing: border-box; min-width: 0; padding: 10px;
+    border: 2px dashed var(--acento); border-radius: var(--raio); background: var(--alvo);
+    color: var(--acento); font-size: 14px; font-weight: 750; text-align: center; }
+  @media (prefers-reduced-motion: reduce) {
+    .folha-levantada { transition: none !important; }
+  }
 
   /* barra de salvar */
   .barra-destino { display: flex; flex-direction: column; gap: 2px; flex: 1 1 300px; min-width: 0; }
@@ -156,9 +167,9 @@
 
 {% block script %}
 <script src="{{ url_for('static', filename='ampliada.js') }}"></script>
+<script src="{{ url_for('static', filename='arrasto.js') }}"></script>
 <script>
 let itens = [];          // [{id, nome, paginas, giro, brilho, contraste, realce}] na ordem da tela
-let arrastandoId = null; // cartão sendo reordenado
 let origemAtual = "";    // de onde vieram os arquivos (zip/pasta), mostrado no resumo
 let origemNome = "";     // nome do zip/pasta usado para conferir com a planilha
 let origemPendenteArquivo = ""; // só vale após a planilha encontrar uma remoção
@@ -225,14 +236,14 @@ function desenhar() {
   itens.forEach((it, i) => {
     const c = document.createElement("article");
     c.className = "folha" + (ajustado(it) ? " ajustada" : "");
-    c.draggable = true; c.dataset.id = it.id;
+    c.dataset.id = it.id;
     const deitada = it.giro % 180 !== 0 ? " deitada" : "";
     const etiqueta = ETIQUETAS[it.documento];
     c.innerHTML = `
       <div class="folha-num">${i + 1}</div>
       <div class="folha-selo">ajustada</div>
       <div class="folha-mini${deitada}" role="button" tabindex="0" title="Abrir grande para conferir e ajustar"
-           aria-label="Abrir a folha ${i + 1} grande para conferir e ajustar"><img alt="" src="${urlMiniatura(it)}" style="transform: translate(-50%, -50%) rotate(${it.giro}deg)"></div>
+           aria-label="Abrir a folha ${i + 1} grande para conferir e ajustar"><img alt="" draggable="false" src="${urlMiniatura(it)}" style="transform: translate(-50%, -50%) rotate(${it.giro}deg)"></div>
       <div class="folha-nome" title="${esc(it.nome)}">${esc(it.nome)}</div>
       <div class="folha-info">${it.paginas} página${it.paginas > 1 ? "s" : ""}${etiqueta ? ` <span class="etiqueta-documento">${etiqueta}</span>` : ""}</div>
       <div class="folha-acoes">
@@ -250,28 +261,6 @@ function desenhar() {
       itens = itens.filter(x => x.id !== it.id);
       desenhar();
     };
-    // reordenar arrastando
-    c.addEventListener("dragstart", e => { arrastandoId = it.id; c.classList.add("arrastando"); e.dataTransfer.effectAllowed = "move"; });
-    c.addEventListener("dragend", () => { arrastandoId = null; desenhar(); });
-    c.addEventListener("dragover", e => {
-      if (!arrastandoId || arrastandoId === it.id) return;
-      e.preventDefault();
-      const r = c.getBoundingClientRect();
-      const depois = e.clientX > r.left + r.width / 2;
-      c.classList.toggle("alvo-depois", depois); c.classList.toggle("alvo-antes", !depois);
-    });
-    c.addEventListener("dragleave", () => c.classList.remove("alvo-antes", "alvo-depois"));
-    c.addEventListener("drop", e => {
-      if (!arrastandoId) return;
-      e.preventDefault(); e.stopPropagation();
-      const r = c.getBoundingClientRect();
-      const depois = e.clientX > r.left + r.width / 2;
-      const movido = itens.find(x => x.id === arrastandoId);
-      itens = itens.filter(x => x.id !== arrastandoId);
-      let pos = itens.findIndex(x => x.id === it.id) + (depois ? 1 : 0);
-      itens.splice(pos, 0, movido);
-      arrastandoId = null; desenhar();
-    });
     grade.appendChild(c);
   });
   desenharOrdem();
@@ -282,11 +271,17 @@ function desenhar() {
   $("resumo").textContent = itens.length
     ? `${itens.length} arquivo(s) · ${pags} página(s)` + (origemAtual ? ` · ${origemAtual}` : "")
       + (reconhecidos && semNome ? ` · ${reconhecidos} reconhecido(s) pelo nome, ${semNome} sem nome reconhecido ficaram no fim ou junto do anterior` : "")
-      + " · arraste os cartões para mudar a ordem"
+      + " · segure e arraste os cartões para mudar a ordem"
     : "Nenhum arquivo";
   validar();
   ampliacao.atualizar();
 }
+// reordenar: segurar e arrastar o cartão (mouse ou toque); o que a tela mostrou é o resultado
+criarArrasto({
+  grade: $("grade"),
+  seletor: ".folha",
+  aoSoltar: (de, para) => { itens = ArrastoLogica.mover(itens, de, para); desenhar(); },
+});
 // a ordem inteira do PDF numa linha: cada ficha abre a folha grande
 function desenharOrdem() {
   const lista = $("ordemLista");
